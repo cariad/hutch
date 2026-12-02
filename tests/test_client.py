@@ -120,3 +120,31 @@ def test_get_raises(requests: FriendRequest, client: Client) -> None:
 
     assert ex.value.response is not None
     assert ex.value.response.raw.status == 500
+
+
+@mark.parametrize(
+    "status",
+    [
+        301,
+        302,
+        307,
+        308,
+    ],
+)
+def test_get_raises_on_redirect(
+    client: Client,
+    requests: FriendRequest,
+    status: int,
+) -> None:
+    """Test that `get` raises `HTTPError` rather than following a redirect."""
+
+    requests.expect.get("/foo").with_response(status=status)
+
+    with (
+        patch("hutch.client.requests", requests),
+        raises(HTTPError) as ex,
+    ):
+        client.get("foo")
+
+    assert ex.value.response is not None
+    assert ex.value.response.status_code == status

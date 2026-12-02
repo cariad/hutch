@@ -47,16 +47,23 @@ class Client:
             API response.
 
         Raises:
-            HTTPError: The request failed.
+            HTTPError: The request failed or was redirected.
         """
 
         url = self.make_url(*path)
 
         response = requests.get(
             url,
+            allow_redirects=False,  # Don't let the API key leak.
             headers=self.headers,
             params=params,
         )
+
+        if 300 <= response.status_code < 400:
+            raise requests.HTTPError(
+                f"Refusing to follow HTTP {response.status_code} redirect from {url}",
+                response=response,
+            )
 
         response.raise_for_status()
 
