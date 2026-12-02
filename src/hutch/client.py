@@ -48,6 +48,7 @@ class Client:
 
         Raises:
             HTTPError: The request failed or was redirected.
+            Timeout: The server didn't respond within the client's timeout.
         """
 
         url = self.make_url(*path)
@@ -57,6 +58,7 @@ class Client:
             allow_redirects=False,  # Don't let the API key leak.
             headers=self.headers,
             params=params,
+            timeout=3,
         )
 
         if 300 <= response.status_code < 400:
