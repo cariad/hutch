@@ -7,6 +7,9 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Typing :: Typed",
 ]
+dependencies = [
+  "requests>=2.34.2",
+]
 description = "Website hosting in bunny.net"
 dynamic = [
   "version",
@@ -44,6 +47,7 @@ cache-keys = [
 
 [dependency-groups]
 dev = [
+  "friendrequest>=0.7.0",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
   "ruff>=0.17.6",
