@@ -3,6 +3,9 @@ from collections.abc import Sequence
 from importlib.metadata import version
 from logging import DEBUG, INFO, basicConfig, getLogger
 
+from ansiscape import yellow
+
+from hutch.exceptions import NoApiKey
 from hutch.handle import handle
 from hutch.request import Request
 from hutch.return_code import ReturnCode
@@ -11,7 +14,7 @@ from hutch.verb import Verb
 logger = getLogger(__name__)
 
 
-def main(args: Sequence[str] | None = None) -> int:
+def main(args: Sequence[str] | None = None) -> ReturnCode:
     """
     Run the `hutch` command and return its exit code.
 
@@ -19,19 +22,30 @@ def main(args: Sequence[str] | None = None) -> int:
         args: Command line arguments.
 
     Returns:
-        `0` if the command completed successfully
+        Exit code.
     """
 
     parsed = make_parser().parse_args(args)
-    basicConfig(level=DEBUG if parsed.debug else INFO)
+
+    basicConfig(
+        format="%(message)s",
+        level=DEBUG if parsed.debug else INFO,
+    )
 
     request = Request(
         domain=parsed.domain,
         verb=Verb(parsed.verb),
     )
 
-    handle(request)
-    return ReturnCode.SUCCESS
+    try:
+        return handle(request)
+    except NoApiKey:
+        logger.error(
+            "No API key at %s.",
+            yellow("BUNNY_API_KEY"),
+        )
+
+        return ReturnCode.NO_API_KEY
 
 
 def make_parser() -> ArgumentParser:

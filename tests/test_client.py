@@ -97,6 +97,8 @@ def test_get_passes_url_headers_and_params(
             params={"page": "2"},
         )
 
+    requests.assert_all_called()
+
 
 def test_get_fits_model(
     client: Client,
@@ -125,6 +127,8 @@ def test_get_fits_model(
     )
 
     assert response == expected
+
+    requests.assert_all_called()
 
 
 @mark.parametrize(
@@ -160,6 +164,8 @@ def test_get_raises_on_misfit(
     assert isinstance(cause, ValidationError)
     assert str(ex.value) == expected
 
+    requests.assert_all_called()
+
 
 def test_get_raises(requests: FriendRequest, client: Client) -> None:
     """Test that `get` raises `BunnyError` when the request fails."""
@@ -177,6 +183,8 @@ def test_get_raises(requests: FriendRequest, client: Client) -> None:
     )
 
     assert str(ex.value) == expected
+
+    requests.assert_all_called()
 
 
 @mark.parametrize(
@@ -207,6 +215,8 @@ def test_get_raises_on_request_exception(
     assert str(ex.value) == expected
     assert ex.value.__cause__ is error
 
+    requests.assert_all_called()
+
 
 def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
     """Test that `get` puts bunny.net's description of an error in `BunnyError`."""
@@ -229,6 +239,8 @@ def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
 
     assert str(ex.value) == expected
 
+    requests.assert_all_called()
+
 
 def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None:
     """Test that `get` raises `BunnyError` when the response isn't JSON."""
@@ -247,6 +259,8 @@ def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None
     )
 
     assert str(ex.value) == expected
+
+    requests.assert_all_called()
 
 
 @mark.parametrize(
@@ -278,3 +292,5 @@ def test_get_raises_on_redirect(
     )
 
     assert str(ex.value) == expected
+
+    requests.assert_all_called()

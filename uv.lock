@@ -12,6 +12,14 @@ wheels = [
 ]
 
 [[package]]
+name = "ansiscape"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a8/6a/19a8b6af85d2a502d48d2e56882f9d5ff6e398785fb41b445cebdf8638ab/ansiscape-1.2.0-py3-none-any.whl", hash = "sha256:7fb034f6ae40ca7d0ff2d45854be51fc2d280037b1aa65cc0141ae2693b6ca46", size = 32258, upload-time = "2026-03-23T07:52:48.986Z" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
@@ -216,6 +224,7 @@ wheels = [
 name = "hutch"
 source = { editable = "." }
 dependencies = [
+    { name = "ansiscape" },
     { name = "pydantic" },
     { name = "requests" },
 ]
@@ -231,6 +240,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "ansiscape", specifier = ">=1.2.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "requests", specifier = ">=2.34.2" },
 ]
