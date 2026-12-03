@@ -8,6 +8,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
+  "pydantic>=2.14.4",
   "requests>=2.34.2",
 ]
 description = "Website hosting in bunny.net"
