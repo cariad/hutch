@@ -3,6 +3,7 @@ from importlib.metadata import version
 import pytest
 
 from hutch.cli import main
+from hutch.return_code import ReturnCode
 
 
 def test_help_flag_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
@@ -51,3 +52,24 @@ def test_version_flag_prints_version(capsys: pytest.CaptureFixture[str]) -> None
 
     assert exit_info.value.code == 0
     assert capsys.readouterr().out.strip() == version("hutch")
+
+
+def test_no_api_key_returns_message(
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test that a missing API key prints a message and returns `NO_API_KEY`."""
+
+    monkeypatch.delenv("BUNNY_API_KEY", raising=False)
+
+    args = [
+        "preview",
+        "cariad.engineering",
+    ]
+
+    return_code = main(args)
+
+    assert return_code == ReturnCode.NO_API_KEY
+
+    expect = ["No API key at \x1b[33mBUNNY_API_KEY\x1b[39m."]
+    assert caplog.messages == expect
