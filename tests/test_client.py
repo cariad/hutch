@@ -2,9 +2,11 @@ from json import dumps
 from unittest.mock import patch
 
 from friendrequest import FriendRequest
+from pydantic import ValidationError
 from pytest import MonkeyPatch, mark, raises
 from requests.exceptions import ConnectionError, InvalidHeader, Timeout
 
+from hutch.bunny.models import DnsZone
 from hutch.client import Client
 from hutch.exceptions import BunnyError, NoApiKey
 
@@ -80,31 +82,83 @@ def test_get_passes_url_headers_and_params(
     requests.expect.get(
         "/dnszone/123",
         params={"page": "2"},
+    ).with_response(
+        json={
+            "Domain": "example.com",
+            "Id": 123,
+        },
     )
 
     with patch("hutch.client.requests", requests):
         client.get(
             "dnszone",
             "123",
+            model=DnsZone,
             params={"page": "2"},
         )
 
 
-def test_get_parses_json(
+def test_get_fits_model(
     client: Client,
     requests: FriendRequest,
 ) -> None:
-    """Test that `get` parses a JSON response."""
+    """Test that `get` fits a JSON response to the model."""
 
-    body = {"Id": 123}
+    body: dict[str, bool | int | str] = {
+        "Domain": "example.com",
+        "Id": 123,
+        "New": True,  # Intentionally test that unknown fields are ignored.
+    }
 
     # Intentionally test JSON deserialisation.
     requests.expect.get("/foo").with_response(body=dumps(body))
 
     with patch("hutch.client.requests", requests):
-        response = client.get("foo")
+        response = client.get(
+            "foo",
+            model=DnsZone,
+        )
 
-    assert response == body
+    expected = DnsZone(
+        Domain="example.com",
+        Id=123,
+    )
+
+    assert response == expected
+
+
+@mark.parametrize(
+    "body",
+    [
+        "{}",
+        '{"Id": "abc"}',
+        "[]",
+    ],
+)
+def test_get_raises_on_misfit(
+    client: Client,
+    requests: FriendRequest,
+    body: str,
+) -> None:
+    """Test that `get` raises `BunnyError` when the response doesn't fit the model."""
+
+    requests.expect.get("/foo").with_response(body=body)
+
+    with (
+        patch("hutch.client.requests", requests),
+        raises(BunnyError) as ex,
+    ):
+        client.get("foo", model=DnsZone)
+
+    cause = ex.value.__cause__
+
+    expected = (
+        "bunny.net responded to https://api.bunny.net/foo with a body that doesn't fit "
+        f"DnsZone: {cause}"
+    )
+
+    assert isinstance(cause, ValidationError)
+    assert str(ex.value) == expected
 
 
 def test_get_raises(requests: FriendRequest, client: Client) -> None:
@@ -116,7 +170,7 @@ def test_get_raises(requests: FriendRequest, client: Client) -> None:
         patch("hutch.client.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo")
+        client.get("foo", model=DnsZone)
 
     expected = (
         "bunny.net responded HTTP 500 to https://api.bunny.net/foo (no explanation)"
@@ -146,7 +200,7 @@ def test_get_raises_on_request_exception(
         patch("hutch.client.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo")
+        client.get("foo", model=DnsZone)
 
     expected = f"Couldn't communicate with bunny.net: {error}"
 
@@ -166,7 +220,7 @@ def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
         patch("hutch.client.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo")
+        client.get("foo", model=DnsZone)
 
     expected = (
         "bunny.net responded HTTP 404 to https://api.bunny.net/foo "
@@ -185,7 +239,7 @@ def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None
         patch("hutch.client.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo")
+        client.get("foo", model=DnsZone)
 
     expected = (
         "bunny.net responded to https://api.bunny.net/foo with a body that isn't "
@@ -217,7 +271,7 @@ def test_get_raises_on_redirect(
         patch("hutch.client.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo")
+        client.get("foo", model=DnsZone)
 
     expected = (
         f"Refusing to follow HTTP {status} redirect from https://api.bunny.net/foo"

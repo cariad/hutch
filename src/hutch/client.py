@@ -1,8 +1,8 @@
 from collections.abc import Mapping
 from os import environ
-from typing import Any
 
 import requests
+from pydantic import BaseModel, ValidationError
 
 from hutch.exceptions import BunnyError, NoApiKey
 
@@ -31,20 +31,22 @@ class Client:
         self.host = "api.bunny.net"
         self.protocol = "https"
 
-    def get(
+    def get[T: BaseModel](
         self,
         *path: str,
+        model: type[T],
         params: Mapping[str, str] | None = None,
-    ) -> Any:
+    ) -> T:
         """
         Get a response from a bunny.net API endpoint.
 
         Args:
             path: Path to the endpoint.
+            model: Pydantic model to fit the response to.
             params: Query parameters.
 
         Returns:
-            API response.
+            API response, fitted to `model`.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
@@ -80,12 +82,23 @@ class Client:
             )
 
         try:
-            return response.json()
+            body = response.json()
 
         except requests.JSONDecodeError as ex:
             raise BunnyError(
                 "bunny.net responded to %s with a body that isn't JSON: %s",
                 response.url,
+                ex,
+            ) from ex
+
+        try:
+            return model.model_validate(body)
+
+        except ValidationError as ex:
+            raise BunnyError(
+                "bunny.net responded to %s with a body that doesn't fit %s: %s",
+                response.url,
+                model.__name__,
                 ex,
             ) from ex
 
