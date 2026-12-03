@@ -4,7 +4,7 @@ from typing import Any
 
 import requests
 
-from hutch.exceptions import NoApiKey
+from hutch.exceptions import BunnyError, NoApiKey
 
 
 class Client:
@@ -47,29 +47,47 @@ class Client:
             API response.
 
         Raises:
-            HTTPError: The request failed or was redirected.
-            Timeout: The server didn't respond within the client's timeout.
+            BunnyError: The bunny.net API failed or did something unexpected.
         """
 
         url = self.make_url(*path)
 
-        response = requests.get(
-            url,
-            allow_redirects=False,  # Don't let the API key leak.
-            headers=self.headers,
-            params=params,
-            timeout=3,
-        )
-
-        if 300 <= response.status_code < 400:
-            raise requests.HTTPError(
-                f"Refusing to follow HTTP {response.status_code} redirect from {url}",
-                response=response,
+        try:
+            response = requests.get(
+                url,
+                allow_redirects=False,  # Don't let the API key leak to other endpoints.
+                headers=self.headers,
+                params=params,
+                timeout=3,
             )
 
-        response.raise_for_status()
+        except requests.RequestException as ex:
+            raise BunnyError("Couldn't communicate with bunny.net: %s", ex) from ex
 
-        return response.json()
+        if 300 <= response.status_code < 400:
+            raise BunnyError(
+                "Refusing to follow HTTP %d redirect from %s",
+                response.status_code,
+                response.url,
+            )
+
+        if response.status_code >= 400:
+            raise BunnyError(
+                "bunny.net responded HTTP %d to %s (%s)",
+                response.status_code,
+                response.url,
+                response.text or "no explanation",
+            )
+
+        try:
+            return response.json()
+
+        except requests.JSONDecodeError as ex:
+            raise BunnyError(
+                "bunny.net responded to %s with a body that isn't JSON: %s",
+                response.url,
+                ex,
+            ) from ex
 
     def make_url(self, *path: str) -> str:
         """

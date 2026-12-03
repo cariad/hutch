@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 from friendrequest import FriendRequest
 from pytest import MonkeyPatch, mark, raises
-from requests import HTTPError
+from requests.exceptions import ConnectionError, InvalidHeader, Timeout
 
 from hutch.client import Client
-from hutch.exceptions import NoApiKey
+from hutch.exceptions import BunnyError, NoApiKey
 
 
 def test_api_key_is_read_from_environment(monkeypatch: MonkeyPatch) -> None:
@@ -108,18 +108,91 @@ def test_get_parses_json(
 
 
 def test_get_raises(requests: FriendRequest, client: Client) -> None:
-    """Test that `get` raises `HTTPError` when the request fails."""
+    """Test that `get` raises `BunnyError` when the request fails."""
 
     requests.expect.get("/foo").with_response(status=500)
 
     with (
         patch("hutch.client.requests", requests),
-        raises(HTTPError) as ex,
+        raises(BunnyError) as ex,
     ):
         client.get("foo")
 
-    assert ex.value.response is not None
-    assert ex.value.response.raw.status == 500
+    expected = (
+        "bunny.net responded HTTP 500 to https://api.bunny.net/foo (no explanation)"
+    )
+
+    assert str(ex.value) == expected
+
+
+@mark.parametrize(
+    "error",
+    [
+        ConnectionError(),
+        Timeout(),
+        InvalidHeader(),
+    ],
+)
+def test_get_raises_on_request_exception(
+    requests: FriendRequest,
+    client: Client,
+    error: Exception,
+) -> None:
+    """Test that `get` raises `BunnyError` when the request can't be made."""
+
+    requests.expect.get("/foo").with_exception(error)
+
+    with (
+        patch("hutch.client.requests", requests),
+        raises(BunnyError) as ex,
+    ):
+        client.get("foo")
+
+    expected = f"Couldn't communicate with bunny.net: {error}"
+
+    assert str(ex.value) == expected
+    assert ex.value.__cause__ is error
+
+
+def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
+    """Test that `get` puts bunny.net's description of an error in `BunnyError`."""
+
+    requests.expect.get("/foo").with_response(
+        json={"Message": "Zone not found"},
+        status=404,
+    )
+
+    with (
+        patch("hutch.client.requests", requests),
+        raises(BunnyError) as ex,
+    ):
+        client.get("foo")
+
+    expected = (
+        "bunny.net responded HTTP 404 to https://api.bunny.net/foo "
+        '({"Message": "Zone not found"})'
+    )
+
+    assert str(ex.value) == expected
+
+
+def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None:
+    """Test that `get` raises `BunnyError` when the response isn't JSON."""
+
+    requests.expect.get("/foo").with_response(body="<html></html>")
+
+    with (
+        patch("hutch.client.requests", requests),
+        raises(BunnyError) as ex,
+    ):
+        client.get("foo")
+
+    expected = (
+        "bunny.net responded to https://api.bunny.net/foo with a body that isn't "
+        "JSON: Expecting value: line 1 column 1 (char 0)"
+    )
+
+    assert str(ex.value) == expected
 
 
 @mark.parametrize(
@@ -136,15 +209,18 @@ def test_get_raises_on_redirect(
     requests: FriendRequest,
     status: int,
 ) -> None:
-    """Test that `get` raises `HTTPError` rather than following a redirect."""
+    """Test that `get` raises `BunnyError` rather than following a redirect."""
 
     requests.expect.get("/foo").with_response(status=status)
 
     with (
         patch("hutch.client.requests", requests),
-        raises(HTTPError) as ex,
+        raises(BunnyError) as ex,
     ):
         client.get("foo")
 
-    assert ex.value.response is not None
-    assert ex.value.response.status_code == status
+    expected = (
+        f"Refusing to follow HTTP {status} redirect from https://api.bunny.net/foo"
+    )
+
+    assert str(ex.value) == expected
