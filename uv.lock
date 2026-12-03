@@ -202,14 +202,14 @@ wheels = [
 
 [[package]]
 name = "friendrequest"
-version = "0.8.0"
+version = "0.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e1/95/c347475fe6d00f87de07a2c8554a8af30cfc9d8bf659951c64d05ed98cf4/friendrequest-0.8.0.tar.gz", hash = "sha256:507474348397d3b52ad0953c77aa2a08dda7ffe4d1ff0e89f0fb1d012ecfb8a4", size = 89704, upload-time = "2026-12-03T08:04:46.373Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/75/d6096d5647e922b03cb1c3e416b0daf68bb6bc5e80dbe6108e7dd4c2ed3a/friendrequest-0.9.0.tar.gz", hash = "sha256:0c00bc2f20a93fa633127fe0c81d0534a7b560820bd312dc2e45bce6e0839935", size = 91117, upload-time = "2026-12-03T16:46:24.71Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9f/af/c4e5322c3638cf9b3e66d941eaf9859bd0f5a7e8d4eb109b108255352285/friendrequest-0.8.0-py3-none-any.whl", hash = "sha256:becfdd22de6f54e521d6ff76b0419f1ddacc91a0251fc43d57ce6aed37c45e7e", size = 23167, upload-time = "2026-12-03T08:04:45.302Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/e3/936775804d85e6535bb1481f00d7e37f7c74bad47a18d9d5ca8e4042fc07/friendrequest-0.9.0-py3-none-any.whl", hash = "sha256:e9e2dc3f6bad1620c66a440206da739db3e512c05b947da5b72fed6cccfd7068", size = 24004, upload-time = "2026-12-03T16:46:23.736Z" },
 ]
 
 [[package]]
@@ -237,7 +237,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "friendrequest", specifier = ">=0.8.0" },
+    { name = "friendrequest", specifier = ">=0.9.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.17.6" },
