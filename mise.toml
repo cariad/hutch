@@ -1,3 +1,11 @@
+[tasks."docs:build"]
+description = "Build the documentation site"
+run = "uv run zensical build"
+
+[tasks."docs:serve"]
+description = "Serve the documentation site locally"
+run = "uv run zensical serve"
+
 [tasks.fix]
 description = "Fix lint and formatting problems where possible"
 run = [

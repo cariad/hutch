@@ -12,43 +12,6 @@ If you want to contribute a code change, please find or create the [issue](https
 
 **Unplanned and unexpected pull requests won't be accepted.**
 
+To set up the project on your development machine, see [Development setup](https://cariad.github.io/hutch/development/).
+
 Code written with AI assistance is welcome.
-
-## Development prerequisites
-
-- [mise](https://mise.jdx.dev/)
-
-## Getting started
-
-Clone the repository, trust its mise configuration, and install the tools:
-
-```bash
-git clone https://github.com/cariad/hutch.git
-cd hutch
-mise trust
-mise install
-```
-
-Run your local copy of the command line tool:
-
-```bash
-uv run hutch
-```
-
-## Linting
-
-```bash
-mise run lint
-```
-
-Many problems can be fixed automatically:
-
-```bash
-mise run fix
-```
-
-## Testing
-
-```bash
-mise run test
-```
