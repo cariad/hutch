@@ -3,78 +3,16 @@ from unittest.mock import patch
 
 from friendrequest import FriendRequest
 from pydantic import ValidationError
-from pytest import MonkeyPatch, mark, raises
+from pytest import mark, raises
 from requests.exceptions import ConnectionError, InvalidHeader, Timeout
 
-from hutch.client import Client
-from hutch.exceptions import BunnyError, NoApiKey
-from hutch.models import AddStorageZone, DnsZone
-
-
-def test_api_key_is_read_from_environment(monkeypatch: MonkeyPatch) -> None:
-    """Test that the API key is read from the environment into the headers."""
-
-    monkeypatch.setenv(
-        "BUNNY_API_KEY",
-        "test-api-key",
-    )
-
-    client = Client()
-
-    assert client.headers == {
-        "AccessKey": "test-api-key",
-    }
-
-
-def test_missing_api_key_raises(monkeypatch: MonkeyPatch) -> None:
-    """Test that a missing API key raises `NoApiKey`."""
-
-    monkeypatch.delenv(
-        "BUNNY_API_KEY",
-        raising=False,
-    )
-
-    with raises(NoApiKey):
-        Client()
-
-
-@mark.parametrize(
-    ("path", "expected"),
-    [
-        (
-            (),
-            "https://api.bunny.net/",
-        ),
-        (
-            ("dnszone",),
-            "https://api.bunny.net/dnszone",
-        ),
-        (
-            ("dnszone", "123"),
-            "https://api.bunny.net/dnszone/123",
-        ),
-        (
-            ("/dnszone/", "/123/"),
-            "https://api.bunny.net/dnszone/123",
-        ),
-        (
-            ("dnszone/123", "records"),
-            "https://api.bunny.net/dnszone/123/records",
-        ),
-    ],
-)
-def test_make_url(
-    client: Client,
-    path: tuple[str, ...],
-    expected: str,
-) -> None:
-    """Test that `make_url` joins path segments into a fully-qualified URL."""
-
-    assert client.make_url(*path) == expected
+from hutch.bunny import Bunny
+from hutch.exceptions import BunnyError
+from hutch.models import DnsZone
 
 
 def test_get_passes_url_headers_and_params(
-    client: Client,
+    bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
     """Test that `get` passes the URL, headers and parameters to the GET function."""
@@ -91,8 +29,8 @@ def test_get_passes_url_headers_and_params(
         },
     )
 
-    with patch("hutch.client.requests", requests):
-        client.get(
+    with patch("hutch.bunny.requests", requests):
+        bunny.get(
             "dnszone",
             "123",
             model=DnsZone,
@@ -103,7 +41,7 @@ def test_get_passes_url_headers_and_params(
 
 
 def test_get_fits_model(
-    client: Client,
+    bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
     """Test that `get` fits a JSON response to the model."""
@@ -119,8 +57,8 @@ def test_get_fits_model(
     # Intentionally test JSON deserialisation.
     requests.expect.get("/foo").with_response(body=dumps(body))
 
-    with patch("hutch.client.requests", requests):
-        response = client.get(
+    with patch("hutch.bunny.requests", requests):
+        response = bunny.get(
             "foo",
             model=DnsZone,
         )
@@ -146,7 +84,7 @@ def test_get_fits_model(
     ],
 )
 def test_get_raises_on_misfit(
-    client: Client,
+    bunny: Bunny,
     requests: FriendRequest,
     body: str,
 ) -> None:
@@ -155,10 +93,10 @@ def test_get_raises_on_misfit(
     requests.expect.get("/foo").with_response(body=body)
 
     with (
-        patch("hutch.client.requests", requests),
+        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo", model=DnsZone)
+        bunny.get("foo", model=DnsZone)
 
     cause = ex.value.__cause__
 
@@ -180,16 +118,16 @@ def test_get_raises_on_misfit(
     requests.assert_all_called()
 
 
-def test_get_raises(requests: FriendRequest, client: Client) -> None:
+def test_get_raises(requests: FriendRequest, bunny: Bunny) -> None:
     """Test that `get` raises `BunnyError` when the request fails."""
 
     requests.expect.get("/foo").with_response(status=500)
 
     with (
-        patch("hutch.client.requests", requests),
+        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo", model=DnsZone)
+        bunny.get("foo", model=DnsZone)
 
     expected = (
         "bunny.net responded HTTP 500 to https://api.bunny.net/foo (no explanation)"
@@ -217,7 +155,7 @@ def test_get_raises(requests: FriendRequest, client: Client) -> None:
 )
 def test_get_raises_on_request_exception(
     requests: FriendRequest,
-    client: Client,
+    bunny: Bunny,
     error: Exception,
 ) -> None:
     """Test that `get` raises `BunnyError` when the request can't be made."""
@@ -225,10 +163,10 @@ def test_get_raises_on_request_exception(
     requests.expect.get("/foo").with_exception(error)
 
     with (
-        patch("hutch.client.requests", requests),
+        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo", model=DnsZone)
+        bunny.get("foo", model=DnsZone)
 
     expected = f"Couldn't communicate with bunny.net: {error}"
 
@@ -239,7 +177,7 @@ def test_get_raises_on_request_exception(
     requests.assert_all_called()
 
 
-def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
+def test_get_raises_with_body(requests: FriendRequest, bunny: Bunny) -> None:
     """Test that `get` puts bunny.net's description of an error in `BunnyError`."""
 
     requests.expect.get("/foo").with_response(
@@ -248,10 +186,10 @@ def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
     )
 
     with (
-        patch("hutch.client.requests", requests),
+        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo", model=DnsZone)
+        bunny.get("foo", model=DnsZone)
 
     expected = (
         "bunny.net responded HTTP 404 to https://api.bunny.net/foo "
@@ -270,16 +208,16 @@ def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
     requests.assert_all_called()
 
 
-def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None:
+def test_get_raises_on_non_json(requests: FriendRequest, bunny: Bunny) -> None:
     """Test that `get` raises `BunnyError` when the response isn't JSON."""
 
     requests.expect.get("/foo").with_response(body="<html></html>")
 
     with (
-        patch("hutch.client.requests", requests),
+        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo", model=DnsZone)
+        bunny.get("foo", model=DnsZone)
 
     expected = (
         "bunny.net responded to https://api.bunny.net/foo with a body that isn't "
@@ -308,7 +246,7 @@ def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None
     ],
 )
 def test_get_raises_on_redirect(
-    client: Client,
+    bunny: Bunny,
     requests: FriendRequest,
     status: int,
 ) -> None:
@@ -317,10 +255,10 @@ def test_get_raises_on_redirect(
     requests.expect.get("/foo").with_response(status=status)
 
     with (
-        patch("hutch.client.requests", requests),
+        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
-        client.get("foo", model=DnsZone)
+        bunny.get("foo", model=DnsZone)
 
     expected = (
         f"Refusing to follow HTTP {status} redirect from https://api.bunny.net/foo"
@@ -332,97 +270,6 @@ def test_get_raises_on_redirect(
 
     assert response is not None
     assert response.status_code == status
-    assert response.text == ""
-    assert response.url == "https://api.bunny.net/foo"
-
-    requests.assert_all_called()
-
-
-def test_post_passes_url_headers_and_body(
-    client: Client,
-    requests: FriendRequest,
-) -> None:
-    """Test that `post` passes the URL, headers and body to the request function."""
-
-    requests.expect.post(
-        "/dnszone",
-        json={
-            "Name": "example",
-        },
-    ).with_response(
-        json={
-            "Domain": "example.com",
-            "Id": 123,
-            "Nameserver1": "kiki.bunny.net",
-            "Nameserver2": "coco.bunny.net",
-        },
-    )
-
-    with patch("hutch.client.requests", requests):
-        client.post(
-            "dnszone",
-            body=AddStorageZone(Name="example"),
-            model=DnsZone,
-        )
-
-    requests.assert_all_called()
-
-
-def test_post_fits_model(
-    client: Client,
-    requests: FriendRequest,
-) -> None:
-    """Test that `post` fits a JSON response to the model."""
-
-    requests.expect.post("/dnszone").with_response(
-        json={
-            "Domain": "example.com",
-            "Id": 123,
-            "Nameserver1": "kiki.bunny.net",
-            "Nameserver2": "coco.bunny.net",
-        },
-    )
-
-    with patch("hutch.client.requests", requests):
-        response = client.post(
-            "dnszone",
-            body=AddStorageZone(Name="example"),
-            model=DnsZone,
-        )
-
-    expected = DnsZone(
-        Domain="example.com",
-        Id=123,
-        Nameserver1="kiki.bunny.net",
-        Nameserver2="coco.bunny.net",
-    )
-
-    assert response == expected
-
-    requests.assert_all_called()
-
-
-def test_post_raises(requests: FriendRequest, client: Client) -> None:
-    """Test that `post` raises `BunnyError` when the request fails."""
-
-    requests.expect.post("/foo").with_response(status=500)
-
-    with (
-        patch("hutch.client.requests", requests),
-        raises(BunnyError) as ex,
-    ):
-        client.post("foo", model=DnsZone)
-
-    expected = (
-        "bunny.net responded HTTP 500 to https://api.bunny.net/foo (no explanation)"
-    )
-
-    assert str(ex.value) == expected
-
-    response = ex.value.response
-
-    assert response is not None
-    assert response.status_code == 500
     assert response.text == ""
     assert response.url == "https://api.bunny.net/foo"
 

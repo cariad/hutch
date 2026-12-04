@@ -1,6 +1,6 @@
 import logging
 
-from hutch.client import Client
+from hutch.bunny import Bunny
 from hutch.request import Request
 from hutch.return_code import ReturnCode
 
@@ -24,5 +24,5 @@ def handle(request: Request) -> ReturnCode:
         request.domain,
     )
 
-    _bunny = Client()
+    _bunny = Bunny()
     return ReturnCode.SUCCESS

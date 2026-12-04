@@ -9,7 +9,7 @@ from hutch.exceptions import BunnyError, NoApiKey
 from hutch.models import DnsZone, DnsZoneList
 
 
-class Client:
+class Bunny:
     """bunny.net API client."""
 
     def __init__(self, api_key: str | None = None) -> None:
