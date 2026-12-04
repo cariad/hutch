@@ -1,8 +1,8 @@
+import sys
 from argparse import ArgumentParser
 from collections.abc import Sequence
 from importlib.metadata import version
 from logging import DEBUG, basicConfig
-from sys import stderr
 
 from ansiscape import yellow
 
@@ -40,7 +40,7 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
     except NoApiKey:
         print(
             f"No API key at {yellow('BUNNY_API_KEY')}.",
-            file=stderr,
+            file=sys.stderr,
         )
 
         return ReturnCode.NO_API_KEY
