@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from .dns_zone import DnsZone
 
 
-class ListDnsZones(BaseModel):
+class DnsZoneList(BaseModel):
     """
     A list of DNS zones from the bunny.net API.
 

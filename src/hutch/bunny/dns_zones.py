@@ -1,6 +1,7 @@
+from hutch.models import DnsZone, DnsZoneList
+
 from ..client import Client
 from ..domains import normalize_domain
-from .models import DnsZone, ListDnsZones
 
 
 def get_dns_zone_by_domain(client: Client, domain: str) -> DnsZone | None:
@@ -24,7 +25,7 @@ def get_dns_zone_by_domain(client: Client, domain: str) -> DnsZone | None:
     while True:
         response = client.get(
             "dnszone",
-            model=ListDnsZones,
+            model=DnsZoneList,
             params={
                 "page": str(page),
                 "search": domain,

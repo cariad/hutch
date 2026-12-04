@@ -5,8 +5,8 @@ from friendrequest import FriendRequest
 from pytest import mark
 
 from hutch.bunny import get_dns_zone_by_domain
-from hutch.bunny.models import DnsZone
 from hutch.client import Client
+from hutch.models import DnsZone
 
 
 def expect_page(

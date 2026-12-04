@@ -2,8 +2,8 @@ from friendrequest import FriendRequest
 from pydantic import ValidationError
 from pytest import fixture
 
-from hutch.bunny.models import DnsZone
 from hutch.client import Client
+from hutch.models import DnsZone
 
 
 @fixture
