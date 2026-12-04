@@ -6,9 +6,9 @@ from pydantic import ValidationError
 from pytest import MonkeyPatch, mark, raises
 from requests.exceptions import ConnectionError, InvalidHeader, Timeout
 
-from hutch.bunny.models import AddStorageZone, DnsZone
 from hutch.client import Client
 from hutch.exceptions import BunnyError, NoApiKey
+from hutch.models import AddStorageZone, DnsZone
 
 
 def test_api_key_is_read_from_environment(monkeypatch: MonkeyPatch) -> None:

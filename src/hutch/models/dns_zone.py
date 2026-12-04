@@ -13,3 +13,9 @@ class DnsZone(BaseModel):
 
     Id: int
     """DNS Zone ID."""
+
+    Nameserver1: str | None
+    """Nameserver."""
+
+    Nameserver2: str | None
+    """Nameserver."""
