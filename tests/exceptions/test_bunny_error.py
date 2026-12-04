@@ -156,8 +156,8 @@ def test_pickle_with_response(response: Response, cause: Exception | None) -> No
 
     assert str(unpickled) == expected
     assert unpickled.response.status_code == response.status_code
-    assert unpickled.response.url == response.url
     assert unpickled.response.text == response.text
+    assert unpickled.response.url == response.url
 
 
 def test_pickle_on_misfit(validation_error: ValidationError) -> None:
@@ -176,5 +176,5 @@ def test_pickle_on_misfit(validation_error: ValidationError) -> None:
     assert str(unpickled) == expected
 
     assert unpickled.response.status_code == response.status_code
-    assert unpickled.response.url == response.url
     assert unpickled.response.text == response.text
+    assert unpickled.response.url == response.url
