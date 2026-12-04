@@ -66,6 +66,8 @@ def test_get_dns_zone_by_domain(
             {
                 "Domain": "cariad.engineering",
                 "Id": 1,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
         ],
     )
@@ -76,6 +78,8 @@ def test_get_dns_zone_by_domain(
     expected = DnsZone(
         Domain="cariad.engineering",
         Id=1,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
     )
 
     assert zone == expected
@@ -97,14 +101,20 @@ def test_get_dns_zone_by_domain__exact_match(
             {
                 "Domain": "notcariad.engineering",
                 "Id": 1,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
             {
                 "Domain": "www.cariad.engineering",
                 "Id": 2,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
             {
                 "Domain": "cariad.engineering",
                 "Id": 3,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
         ],
     )
@@ -115,6 +125,8 @@ def test_get_dns_zone_by_domain__exact_match(
     expected = DnsZone(
         Domain="cariad.engineering",
         Id=3,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
     )
 
     assert zone == expected
@@ -136,6 +148,8 @@ def test_get_dns_zone_by_domain__later_page(
             {
                 "Domain": "notcariad.engineering",
                 "Id": 1,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
         ],
         has_more_items=True,
@@ -149,6 +163,8 @@ def test_get_dns_zone_by_domain__later_page(
             {
                 "Domain": "cariad.engineering",
                 "Id": 2,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
         ],
         has_more_items=True,
@@ -162,6 +178,8 @@ def test_get_dns_zone_by_domain__later_page(
     expected = DnsZone(
         Domain="cariad.engineering",
         Id=2,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
     )
 
     assert zone == expected
@@ -183,6 +201,8 @@ def test_get_dns_zone_by_domain__no_exact_match(
             {
                 "Domain": "notcariad.engineering",
                 "Id": 1,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
         ],
         has_more_items=True,
@@ -196,6 +216,8 @@ def test_get_dns_zone_by_domain__no_exact_match(
             {
                 "Domain": "www.cariad.engineering",
                 "Id": 2,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
             },
         ],
     )
@@ -258,15 +280,30 @@ def test_get_dns_zone_by_domain__null_domain(
         "cariad.engineering",
         1,
         [
-            {"Domain": None, "Id": 1},
-            {"Domain": "cariad.engineering", "Id": 2},
+            {
+                "Domain": None,
+                "Id": 1,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
+            },
+            {
+                "Domain": "cariad.engineering",
+                "Id": 2,
+                "Nameserver1": "kiki.bunny.net",
+                "Nameserver2": "coco.bunny.net",
+            },
         ],
     )
 
     with patch("hutch.client.requests", requests):
         zone = get_dns_zone_by_domain(client, "cariad.engineering")
 
-    expected = DnsZone(Domain="cariad.engineering", Id=2)
+    expected = DnsZone(
+        Domain="cariad.engineering",
+        Id=2,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
+    )
 
     assert zone == expected
 
