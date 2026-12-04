@@ -92,7 +92,7 @@ class Client:
 
         try:
             body = response.json()
-            logger.debug("%s %s: %r", method, url, body)
+            logger.debug("%s %s: HTTP %s", method, url, response.status_code)
 
         except requests.JSONDecodeError as ex:
             raise BunnyError(
