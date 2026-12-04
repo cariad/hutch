@@ -1,10 +1,13 @@
 from collections.abc import Mapping
+from logging import getLogger
 from os import environ
 
 import requests
 from pydantic import BaseModel, ValidationError
 
 from hutch.exceptions import BunnyError, NoApiKey
+
+logger = getLogger(__name__)
 
 
 class Client:
@@ -31,18 +34,22 @@ class Client:
         self.host = "api.bunny.net"
         self.protocol = "https"
 
-    def get[T: BaseModel](
+    def _request[T: BaseModel](
         self,
+        method: str,
         *path: str,
         model: type[T],
+        json: Mapping[str, object] | None = None,
         params: Mapping[str, str] | None = None,
     ) -> T:
         """
-        Get a response from a bunny.net API endpoint.
+        Make a request to a bunny.net API endpoint.
 
         Args:
+            method: HTTP method.
             path: Path to the endpoint.
             model: Pydantic model to fit the response to.
+            json: JSON-serialisable body.
             params: Query parameters.
 
         Returns:
@@ -55,10 +62,12 @@ class Client:
         url = self.make_url(*path)
 
         try:
-            response = requests.get(
+            response = requests.request(
+                method,
                 url,
                 allow_redirects=False,  # Don't let the API key leak to other endpoints.
                 headers=self.headers,
+                json=json,
                 params=params,
                 timeout=3,
             )
@@ -83,6 +92,7 @@ class Client:
 
         try:
             body = response.json()
+            logger.debug("%s %s: HTTP %s", method, url, response.status_code)
 
         except requests.JSONDecodeError as ex:
             raise BunnyError(
@@ -102,6 +112,34 @@ class Client:
                 ex,
             ) from ex
 
+    def get[T: BaseModel](
+        self,
+        *path: str,
+        model: type[T],
+        params: Mapping[str, str] | None = None,
+    ) -> T:
+        """
+        Get a response from a bunny.net API endpoint.
+
+        Args:
+            path: Path to the endpoint.
+            model: Pydantic model to fit the response to.
+            params: Query parameters.
+
+        Returns:
+            API response, fitted to `model`.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        return self._request(
+            "GET",
+            *path,
+            model=model,
+            params=params,
+        )
+
     def make_url(self, *path: str) -> str:
         """
         Make a fully-qualified URL to a bunny.net API endpoint.
@@ -115,3 +153,40 @@ class Client:
 
         resource = "/".join([p.strip("/") for p in path])
         return f"{self.protocol}://{self.host}/{resource}"
+
+    def post[T: BaseModel](
+        self,
+        *path: str,
+        model: type[T],
+        body: BaseModel | None = None,
+    ) -> T:
+        """
+        Post to a bunny.net API endpoint.
+
+        Args:
+            path: Path to the endpoint.
+            model: Pydantic model to fit the response to.
+            body: Body to post.
+
+        Returns:
+            API response, fitted to `model`.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        json = (
+            body.model_dump(
+                exclude_unset=True,
+                mode="json",
+            )
+            if body
+            else None
+        )
+
+        return self._request(
+            "POST",
+            *path,
+            json=json,
+            model=model,
+        )
