@@ -4,7 +4,6 @@ from unittest.mock import patch
 from friendrequest import FriendRequest
 from pytest import mark
 
-from hutch.bunny import get_dns_zone_by_domain
 from hutch.client import Client
 from hutch.models import DnsZone
 
@@ -73,7 +72,7 @@ def test_get_dns_zone_by_domain(
     )
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, domain)
+        zone = client.get_dns_zone_by_domain(domain)
 
     expected = DnsZone(
         Domain="cariad.engineering",
@@ -120,7 +119,7 @@ def test_get_dns_zone_by_domain__exact_match(
     )
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, "cariad.engineering")
+        zone = client.get_dns_zone_by_domain("cariad.engineering")
 
     expected = DnsZone(
         Domain="cariad.engineering",
@@ -173,7 +172,7 @@ def test_get_dns_zone_by_domain__later_page(
     # No request for page 3 is expected, so the search must stop at the match.
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, "cariad.engineering")
+        zone = client.get_dns_zone_by_domain("cariad.engineering")
 
     expected = DnsZone(
         Domain="cariad.engineering",
@@ -223,7 +222,7 @@ def test_get_dns_zone_by_domain__no_exact_match(
     )
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, "cariad.engineering")
+        zone = client.get_dns_zone_by_domain("cariad.engineering")
 
     assert zone is None
 
@@ -241,7 +240,7 @@ def test_get_dns_zone_by_domain__none(client: Client, requests: FriendRequest) -
     )
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, "cariad.engineering")
+        zone = client.get_dns_zone_by_domain("cariad.engineering")
 
     assert zone is None
 
@@ -262,7 +261,7 @@ def test_get_dns_zone_by_domain__null_items(
     )
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, "cariad.engineering")
+        zone = client.get_dns_zone_by_domain("cariad.engineering")
 
     assert zone is None
 
@@ -296,7 +295,7 @@ def test_get_dns_zone_by_domain__null_domain(
     )
 
     with patch("hutch.client.requests", requests):
-        zone = get_dns_zone_by_domain(client, "cariad.engineering")
+        zone = client.get_dns_zone_by_domain("cariad.engineering")
 
     expected = DnsZone(
         Domain="cariad.engineering",
