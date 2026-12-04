@@ -2,15 +2,15 @@ from friendrequest import FriendRequest
 from pydantic import ValidationError
 from pytest import fixture
 
-from hutch.client import Client
+from hutch.bunny import Bunny
 from hutch.models import DnsZone
 
 
 @fixture
-def client() -> Client:
+def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
-    return Client(api_key="test-api-key")
+    return Bunny(api_key="test-api-key")
 
 
 @fixture
