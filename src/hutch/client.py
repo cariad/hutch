@@ -1,13 +1,10 @@
 from collections.abc import Mapping
-from logging import getLogger
 from os import environ
 
 import requests
 from pydantic import BaseModel, ValidationError
 
 from hutch.exceptions import BunnyError, NoApiKey
-
-logger = getLogger(__name__)
 
 
 class Client:
@@ -92,7 +89,6 @@ class Client:
 
         try:
             body = response.json()
-            logger.debug("%s %s: HTTP %s", method, url, response.status_code)
 
         except requests.JSONDecodeError as ex:
             raise BunnyError(
