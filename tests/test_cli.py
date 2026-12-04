@@ -55,7 +55,7 @@ def test_version_flag_prints_version(capsys: pytest.CaptureFixture[str]) -> None
 
 
 def test_no_api_key_returns_message(
-    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that a missing API key prints a message and returns `NO_API_KEY`."""
@@ -71,5 +71,5 @@ def test_no_api_key_returns_message(
 
     assert return_code == ReturnCode.NO_API_KEY
 
-    expect = ["No API key at \x1b[33mBUNNY_API_KEY\x1b[39m."]
-    assert caplog.messages == expect
+    expect = "No API key at \x1b[33mBUNNY_API_KEY\x1b[39m.\n"
+    assert capsys.readouterr().err == expect
