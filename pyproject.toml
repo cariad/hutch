@@ -9,6 +9,7 @@ classifiers = [
 ]
 dependencies = [
   "ansiscape>=1.2.0",
+  "dnspython>=2.9.2",
   "pydantic>=2.14.4",
   "requests>=2.34.2",
 ]
@@ -49,7 +50,7 @@ cache-keys = [
 
 [dependency-groups]
 dev = [
-  "friendrequest>=0.9.0",
+  "friendrequest>=0.10.0",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
   "ruff>=0.17.6",

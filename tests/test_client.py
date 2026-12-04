@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from pytest import MonkeyPatch, mark, raises
 from requests.exceptions import ConnectionError, InvalidHeader, Timeout
 
-from hutch.bunny.models import DnsZone
+from hutch.bunny.models import AddStorageZone, DnsZone
 from hutch.client import Client
 from hutch.exceptions import BunnyError, NoApiKey
 
@@ -86,6 +86,8 @@ def test_get_passes_url_headers_and_params(
         json={
             "Domain": "example.com",
             "Id": 123,
+            "Nameserver1": "kiki.bunny.net",
+            "Nameserver2": "coco.bunny.net",
         },
     )
 
@@ -109,6 +111,8 @@ def test_get_fits_model(
     body: dict[str, bool | int | str] = {
         "Domain": "example.com",
         "Id": 123,
+        "Nameserver1": "kiki.bunny.net",
+        "Nameserver2": "coco.bunny.net",
         "New": True,  # Intentionally test that unknown fields are ignored.
     }
 
@@ -124,6 +128,8 @@ def test_get_fits_model(
     expected = DnsZone(
         Domain="example.com",
         Id=123,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
     )
 
     assert response == expected
@@ -289,6 +295,90 @@ def test_get_raises_on_redirect(
 
     expected = (
         f"Refusing to follow HTTP {status} redirect from https://api.bunny.net/foo"
+    )
+
+    assert str(ex.value) == expected
+
+    requests.assert_all_called()
+
+
+def test_post_passes_url_headers_and_body(
+    client: Client,
+    requests: FriendRequest,
+) -> None:
+    """Test that `post` passes the URL, headers and body to the request function."""
+
+    requests.expect.post(
+        "/dnszone",
+        json={
+            "Name": "example",
+        },
+    ).with_response(
+        json={
+            "Domain": "example.com",
+            "Id": 123,
+            "Nameserver1": "kiki.bunny.net",
+            "Nameserver2": "coco.bunny.net",
+        },
+    )
+
+    with patch("hutch.client.requests", requests):
+        client.post(
+            "dnszone",
+            body=AddStorageZone(Name="example"),
+            model=DnsZone,
+        )
+
+    requests.assert_all_called()
+
+
+def test_post_fits_model(
+    client: Client,
+    requests: FriendRequest,
+) -> None:
+    """Test that `post` fits a JSON response to the model."""
+
+    requests.expect.post("/dnszone").with_response(
+        json={
+            "Domain": "example.com",
+            "Id": 123,
+            "Nameserver1": "kiki.bunny.net",
+            "Nameserver2": "coco.bunny.net",
+        },
+    )
+
+    with patch("hutch.client.requests", requests):
+        response = client.post(
+            "dnszone",
+            body=AddStorageZone(Name="example"),
+            model=DnsZone,
+        )
+
+    expected = DnsZone(
+        Domain="example.com",
+        Id=123,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
+    )
+
+    assert response == expected
+
+    requests.assert_all_called()
+
+
+def test_post_raises(requests: FriendRequest, client: Client) -> None:
+    """Test that `post` raises `BunnyError` when the request fails."""
+
+    requests.expect.post("/foo").with_response(status=500)
+
+    with (
+        patch("hutch.client.requests", requests),
+        raises(BunnyError) as ex,
+    ):
+        client.post("foo", model=DnsZone)
+
+    expected = (
+        "bunny.net responded HTTP 500 to https://api.bunny.net/foo (no explanation)"
     )
 
     assert str(ex.value) == expected
