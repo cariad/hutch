@@ -1,6 +1,8 @@
 from friendrequest import FriendRequest
+from pydantic import ValidationError
 from pytest import fixture
 
+from hutch.bunny.models import DnsZone
 from hutch.client import Client
 
 
@@ -21,3 +23,16 @@ def requests() -> FriendRequest:
     requests.expect.host("api.bunny.net")
 
     return requests
+
+
+@fixture
+def validation_error() -> ValidationError:
+    """A `ValidationError` raised by fitting an empty body to `DnsZone`."""
+
+    try:
+        DnsZone.model_validate({})
+
+    except ValidationError as ex:
+        return ex
+
+    raise AssertionError("Validation unexpectedly passed")

@@ -70,31 +70,18 @@ class Client:
             )
 
         except requests.RequestException as ex:
-            raise BunnyError("Couldn't communicate with bunny.net: %s", ex) from ex
+            raise BunnyError(cause=ex) from ex
 
-        if 300 <= response.status_code < 400:
-            raise BunnyError(
-                "Refusing to follow HTTP %d redirect from %s",
-                response.status_code,
-                response.url,
-            )
-
-        if response.status_code >= 400:
-            raise BunnyError(
-                "bunny.net responded HTTP %d to %s (%s)",
-                response.status_code,
-                response.url,
-                response.text or "no explanation",
-            )
+        if response.status_code >= 300:
+            raise BunnyError(response=response)
 
         try:
             body = response.json()
 
         except requests.JSONDecodeError as ex:
             raise BunnyError(
-                "bunny.net responded to %s with a body that isn't JSON: %s",
-                response.url,
-                ex,
+                cause=ex,
+                response=response,
             ) from ex
 
         try:
@@ -102,10 +89,8 @@ class Client:
 
         except ValidationError as ex:
             raise BunnyError(
-                "bunny.net responded to %s with a body that doesn't fit %s: %s",
-                response.url,
-                model.__name__,
-                ex,
+                cause=ex,
+                response=response,
             ) from ex
 
     def get[T: BaseModel](

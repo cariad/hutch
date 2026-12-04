@@ -170,6 +170,13 @@ def test_get_raises_on_misfit(
     assert isinstance(cause, ValidationError)
     assert str(ex.value) == expected
 
+    response = ex.value.response
+
+    assert response is not None
+    assert response.status_code == 200
+    assert response.text == body
+    assert response.url == "https://api.bunny.net/foo"
+
     requests.assert_all_called()
 
 
@@ -189,6 +196,13 @@ def test_get_raises(requests: FriendRequest, client: Client) -> None:
     )
 
     assert str(ex.value) == expected
+
+    response = ex.value.response
+
+    assert response is not None
+    assert response.status_code == 500
+    assert response.text == ""
+    assert response.url == "https://api.bunny.net/foo"
 
     requests.assert_all_called()
 
@@ -220,6 +234,7 @@ def test_get_raises_on_request_exception(
 
     assert str(ex.value) == expected
     assert ex.value.__cause__ is error
+    assert ex.value.response is None
 
     requests.assert_all_called()
 
@@ -245,6 +260,13 @@ def test_get_raises_with_body(requests: FriendRequest, client: Client) -> None:
 
     assert str(ex.value) == expected
 
+    response = ex.value.response
+
+    assert response is not None
+    assert response.status_code == 404
+    assert response.text == '{"Message": "Zone not found"}'
+    assert response.url == "https://api.bunny.net/foo"
+
     requests.assert_all_called()
 
 
@@ -265,6 +287,13 @@ def test_get_raises_on_non_json(requests: FriendRequest, client: Client) -> None
     )
 
     assert str(ex.value) == expected
+
+    response = ex.value.response
+
+    assert response is not None
+    assert response.status_code == 200
+    assert response.text == "<html></html>"
+    assert response.url == "https://api.bunny.net/foo"
 
     requests.assert_all_called()
 
@@ -298,6 +327,13 @@ def test_get_raises_on_redirect(
     )
 
     assert str(ex.value) == expected
+
+    response = ex.value.response
+
+    assert response is not None
+    assert response.status_code == status
+    assert response.text == ""
+    assert response.url == "https://api.bunny.net/foo"
 
     requests.assert_all_called()
 
@@ -382,5 +418,12 @@ def test_post_raises(requests: FriendRequest, client: Client) -> None:
     )
 
     assert str(ex.value) == expected
+
+    response = ex.value.response
+
+    assert response is not None
+    assert response.status_code == 500
+    assert response.text == ""
+    assert response.url == "https://api.bunny.net/foo"
 
     requests.assert_all_called()
