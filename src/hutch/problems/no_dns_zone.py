@@ -1,4 +1,4 @@
-from hutch.problem import Problem  # , make_problem_url
+from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.return_code import ReturnCode
 
