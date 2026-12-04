@@ -1,13 +1,104 @@
+from typing import Any
+
+from pydantic import ValidationError
+from requests import JSONDecodeError, Response
+
+
 class BunnyError(Exception):
     """Raised when the bunny.net API fails or does something unexpected."""
 
-    def __init__(self, template: str, *values: object) -> None:
+    def __init__(
+        self,
+        cause: Exception | None = None,
+        response: Response | None = None,
+    ) -> None:
         """
         Initialise the exception.
 
         Args:
-            template: `%`-style description of what went wrong.
-            values: Values to format into the template.
+            cause: Exception that made the response unusable, if any.
+            response: bunny.net's response, if any.
         """
 
-        super().__init__(template % values if values else template)
+        self._cause = cause
+        """Exception that made the response unusable, if any."""
+
+        self._response = response
+        """bunny.net's response, if any."""
+
+        message = self._make_message(response, cause)
+        super().__init__(message)
+
+    def __reduce__(
+        self,
+    ) -> tuple[
+        type[BunnyError],
+        tuple[Exception | None, Response | None],
+        dict[str, Any],
+    ]:
+        """
+        Describe how to pickle the exception.
+
+        Returns:
+            Class, its initialisation arguments, and state to restore.
+        """
+
+        return (
+            self.__class__,
+            (self._cause, self._response),
+            self.__dict__,
+        )
+
+    @staticmethod
+    def _make_message(response: Response | None, cause: Exception | None) -> str:
+        """
+        Describe what went wrong.
+
+        Args:
+            response: bunny.net's response, or `None` if there wasn't one.
+            cause: Exception that made the response unusable, if any.
+
+        Returns:
+            Description of what went wrong.
+        """
+
+        if response is None:
+            if cause is None:
+                return "Couldn't communicate with bunny.net"
+
+            return f"Couldn't communicate with bunny.net: {cause}"
+
+        if 300 <= response.status_code < 400:
+            return (
+                f"Refusing to follow HTTP {response.status_code} redirect from "
+                f"{response.url}"
+            )
+
+        if response.status_code >= 400:
+            return (
+                f"bunny.net responded HTTP {response.status_code} to {response.url} "
+                f"({response.text or 'no explanation'})"
+            )
+
+        if isinstance(cause, JSONDecodeError):
+            return (
+                f"bunny.net responded to {response.url} with a body that isn't "
+                f"JSON: {cause}"
+            )
+
+        if isinstance(cause, ValidationError):
+            return (
+                f"bunny.net responded to {response.url} with a body that doesn't "
+                f"fit {cause.title}: {cause}"
+            )
+
+        if cause is None:
+            return f"bunny.net responded unexpectedly to {response.url}"
+
+        return f"bunny.net responded unexpectedly to {response.url}: {cause}"
+
+    @property
+    def response(self) -> Response | None:
+        """bunny.net's response, if any."""
+
+        return self._response
