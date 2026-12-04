@@ -1,0 +1,77 @@
+[project]
+copyright = "&copy; 2026 Cariad Eccleston"
+
+nav = [
+  { "Introduction" = "index.md" },
+  { "Contributing" = "contributing.md" },
+  { "Development setup" = "development.md" },
+]
+
+repo_name = "cariad/hutch"
+repo_url = "https://github.com/cariad/hutch"
+site_author = "Cariad Eccleston"
+site_description = "Website hosting in bunny.net."
+site_name = "hutch documentation"
+site_url = "https://cariad.github.io/hutch/"
+strict = true
+
+watch = ["CONTRIBUTING.md"]
+
+[[project.extra.social]]
+icon = "fontawesome/solid/user-graduate"
+link = "https://cariad.earth"
+name = "Cariad Eccleston's CV"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/cariad/"
+name = "Cariad Eccleston on GitHub"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/linkedin"
+link = "https://www.linkedin.com/in/cariad/"
+name = "Cariad Eccleston on LinkedIn"
+
+[project.plugins.include-markdown]
+include_from_url = false
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+Documentation = [
+  "index.md",
+  "contributing.md",
+  "development.md",
+]
+
+[project.plugins.minify]
+minify_html = true
+
+# Generate a preview image for each page, for links shared on social media.
+[project.plugins.social]
+
+[project.theme]
+features = [
+  "content.action.copy",  # Copy as Markdown
+  "content.code.copy",    # Copy button in code blocks
+  "navigation.footer",    # Previous and next links in the footer
+  "navigation.indexes",   # Section titles open the section's index.md
+]
+
+[project.theme.icon]
+logo = "lucide/rabbit"
+
+[[project.theme.palette]]
+accent = "orange"
+media = "(prefers-color-scheme)"
+
+[[project.theme.palette]]
+accent = "orange"
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+
+[[project.theme.palette]]
+accent = "orange"
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
