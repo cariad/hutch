@@ -9,3 +9,6 @@ class ReturnCode(IntEnum):
 
     NO_API_KEY = 3
     """The invocation failed because an API key wasn't found."""
+
+    NO_DNS_ZONE = 4
+    """The invocation failed because the domain isn't managed by bunny.net."""

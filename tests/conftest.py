@@ -4,6 +4,9 @@ from pytest import fixture
 
 from hutch.bunny import Bunny
 from hutch.models import DnsZone
+from hutch.request import Request
+from hutch.types import Styles
+from hutch.verb import Verb
 
 
 @fixture
@@ -11,6 +14,16 @@ def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
     return Bunny(api_key="test-api-key")
+
+
+@fixture
+def request_preview() -> Request:
+    """A request to preview a website."""
+
+    return Request(
+        domain="cariad.engineering",
+        verb=Verb.PREVIEW,
+    )
 
 
 @fixture
@@ -23,6 +36,16 @@ def requests() -> FriendRequest:
     requests.expect.host("api.bunny.net")
 
     return requests
+
+
+@fixture
+def styles() -> Styles:
+    """Styles that make their effect visible in plain text."""
+
+    return {
+        "loud": str.upper,
+        "starred": lambda value: f"*{value}*",
+    }
 
 
 @fixture

@@ -3,6 +3,10 @@ copyright = "&copy; 2026 Cariad Eccleston"
 
 nav = [
   { "Introduction" = "index.md" },
+  { "Problems" = [
+    "problems/index.md",
+    { "No DNS zone" = "problems/no-dns-zone.md" },
+  ] },
   { "Contributing" = "contributing.md" },
   { "Development setup" = "development.md" },
 ]
@@ -43,6 +47,10 @@ Documentation = [
   "index.md",
   "contributing.md",
   "development.md",
+]
+Problems = [
+  "problems/index.md",
+  "problems/no-dns-zone.md",
 ]
 
 [project.plugins.minify]

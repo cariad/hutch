@@ -1,0 +1,7 @@
+# Problems
+
+When a `hutch` deployment fails, it'll link to one of these pages to help you solve the problem, then stop with a non-zero exit code.
+
+| Problem                       | Exit code |
+| -                             | -         |
+| [No DNS zone](no-dns-zone.md) | 4         |
