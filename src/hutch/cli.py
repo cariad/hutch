@@ -7,12 +7,12 @@ from logging import DEBUG, basicConfig
 from ansiscape import yellow
 
 from hutch.bunny import Bunny
-from hutch.exceptions import NoApiKey, StepFailed
+from hutch.exceptions import BunnyError, NoApiKey, StepFailed
 from hutch.handle import handle
 from hutch.problems import PROBLEMS
 from hutch.request import Request
 from hutch.return_code import ReturnCode
-from hutch.step import print_fail
+from hutch.step import print_fail, print_problem
 from hutch.verb import Verb
 
 
@@ -51,9 +51,15 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
     try:
         return handle(bunny, request)
 
+    except BunnyError as ex:
+        print_fail()
+        print(str(ex), file=sys.stderr)
+        return ReturnCode.UNHANDLED_ERROR
+
     except StepFailed as ex:
+        print_fail()
         problem = PROBLEMS[ex.problem](request)
-        print_fail(problem)
+        print_problem(problem)
         return problem.exit_code
 
 
