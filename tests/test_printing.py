@@ -1,0 +1,81 @@
+from pytest import raises
+
+from hutch.printing import render
+from hutch.types import Styles
+
+
+def test_render__dedents() -> None:
+    """Test that `render` removes a template's indentation and blank edges."""
+
+    domain = "cariad.engineering"
+
+    template = t"""
+        {domain} has a problem.
+
+          This line is indented.
+    """
+
+    expected = "cariad.engineering has a problem.\n\n  This line is indented."
+
+    assert render(template) == expected
+
+
+def test_render__empty_styles() -> None:
+    """Test that `render` rejects any format specification when styles are empty."""
+
+    domain = "cariad.engineering"
+
+    with raises(KeyError):
+        render(t"Checking {domain:quiet}.", {})
+
+
+def test_render__many_line_value() -> None:
+    """Test that a value with many lines doesn't change the indentation."""
+
+    steps = "1. Stop.\n2. Start."
+
+    template = t"""
+        Try these:
+
+        {steps}
+    """
+
+    expected = "Try these:\n\n1. Stop.\n2. Start."
+
+    assert render(template) == expected
+
+
+def test_render__no_format_specification(styles: Styles) -> None:
+    """Test that `render` doesn't style a value without a format specification."""
+
+    domain = "cariad.engineering"
+
+    assert render(t"Checking {domain}.", styles) == "Checking cariad.engineering."
+
+
+def test_render__no_styles() -> None:
+    """Test that `render` ignores format specifications when there are no styles."""
+
+    domain = "cariad.engineering"
+
+    assert render(t"Checking {domain:loud}.") == "Checking cariad.engineering."
+
+
+def test_render__styles(styles: Styles) -> None:
+    """Test that `render` styles each value by its format specification."""
+
+    domain = "cariad.engineering"
+    verb = "deploy"
+
+    template = t"Run {verb:starred} on {domain:loud}."
+
+    assert render(template, styles) == "Run *deploy* on CARIAD.ENGINEERING."
+
+
+def test_render__unknown_style(styles: Styles) -> None:
+    """Test that `render` rejects a format specification that isn't a style."""
+
+    domain = "cariad.engineering"
+
+    with raises(KeyError):
+        render(t"Checking {domain:quiet}.", styles)
