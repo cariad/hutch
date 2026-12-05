@@ -1,6 +1,6 @@
 from pytest import mark
 
-from hutch.domains import normalize_domain
+from hutch.domains import normalize_domain, sort_domains
 
 
 @mark.parametrize(
@@ -31,3 +31,23 @@ def test_normalize_domain__not_equal(a: str, b: str) -> None:
     """Test that `normalize_domain` gives different keys for different domains."""
 
     assert normalize_domain(a) != normalize_domain(b)
+
+
+def test_sort_domains() -> None:
+    """Test that `sort_domains` normalises and sorts domains."""
+
+    domains = sort_domains(
+        "delta.bunny.net.",
+        "alpha.bunny.net.",
+        None,
+        "charlie.bunny.net",
+        "",
+        "bravo.bunny.net",
+    )
+
+    assert domains == (
+        "alpha.bunny.net.",
+        "bravo.bunny.net",
+        "charlie.bunny.net",
+        "delta.bunny.net.",
+    )
