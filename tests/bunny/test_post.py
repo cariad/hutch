@@ -18,6 +18,10 @@ def test_post_passes_url_headers_and_body(
         "/dnszone",
         json={
             "Name": "example",
+            "Region": "DE",
+            "ReplicationRegions": [],
+            "StorageZoneType": 0,
+            "ZoneTier": 0,
         },
     ).with_response(
         json={
@@ -31,7 +35,13 @@ def test_post_passes_url_headers_and_body(
     with patch("hutch.bunny.requests", requests):
         bunny.post(
             "dnszone",
-            body=AddStorageZone(Name="example"),
+            body=AddStorageZone(
+                Name="example",
+                Region="DE",
+                ReplicationRegions=[],
+                StorageZoneType=0,
+                ZoneTier=0,
+            ),
             model=DnsZone,
         )
 
@@ -56,7 +66,13 @@ def test_post_fits_model(
     with patch("hutch.bunny.requests", requests):
         response = bunny.post(
             "dnszone",
-            body=AddStorageZone(Name="example"),
+            body=AddStorageZone(
+                Name="example",
+                Region="DE",
+                ReplicationRegions=[],
+                StorageZoneType=0,
+                ZoneTier=0,
+            ),
             model=DnsZone,
         )
 
