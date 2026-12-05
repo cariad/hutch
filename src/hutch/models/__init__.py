@@ -1,6 +1,9 @@
 from .add_storage_zone import AddStorageZone
 from .dns_zone import DnsZone
 from .dns_zone_list import DnsZoneList
+from .pull_zone import PullZone
+from .pull_zone_hostname import PullZoneHostname
+from .pull_zone_list import PullZoneList
 from .storage_zone import StorageZone
 from .storage_zone_list import StorageZoneList
 
@@ -8,6 +11,9 @@ __all__ = [
     "AddStorageZone",
     "DnsZone",
     "DnsZoneList",
+    "PullZone",
+    "PullZoneHostname",
+    "PullZoneList",
     "StorageZone",
     "StorageZoneList",
 ]
