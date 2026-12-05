@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from inspect import cleandoc
 from string.templatelib import Template
 
@@ -52,3 +53,30 @@ def render(template: Template, styles: Styles | None = None) -> str:
         parts.append(following_text)
 
     return "".join(parts)
+
+
+def to_list(items: Sequence[object]) -> str:
+    """
+    Join items into a list such as "a, b, and c".
+
+    Args:
+        items: Items.
+
+    Returns:
+        List, or an empty string if there are no items.
+    """
+
+    items = [str(i) for i in items]
+
+    match len(items):
+        case 0:
+            return ""
+
+        case 1:
+            return items[0]
+
+        case 2:
+            return " and ".join(items)
+
+        case _:
+            return f"{', '.join(items[:-1])}, and {items[-1]}"

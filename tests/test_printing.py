@@ -1,6 +1,6 @@
-from pytest import raises
+from pytest import mark, raises
 
-from hutch.printing import render
+from hutch.printing import render, to_list
 from hutch.types import Styles
 
 
@@ -79,3 +79,36 @@ def test_render__unknown_style(styles: Styles) -> None:
 
     with raises(KeyError):
         render(t"Checking {domain:quiet}.", styles)
+
+
+@mark.parametrize(
+    ("items", "expected"),
+    [
+        (
+            [],
+            "",
+        ),
+        (
+            ["coco"],
+            "coco",
+        ),
+        (
+            ["coco", "kiki"],
+            "coco and kiki",
+        ),
+        (
+            ["coco", "kiki", "momo"],
+            "coco, kiki, and momo",
+        ),
+        (
+            ["coco", "kiki", "momo", "zuzu"],
+            "coco, kiki, momo, and zuzu",
+        ),
+    ],
+)
+def test_to_list(items: list[str], expected: str) -> None:
+    """Test that `to_list` joins items into a list."""
+
+    joined = to_list(items)
+
+    assert joined == expected
