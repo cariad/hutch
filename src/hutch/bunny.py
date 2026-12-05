@@ -6,7 +6,7 @@ from pydantic import BaseModel, ValidationError
 
 from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey
-from hutch.models import DnsZone, DnsZoneList
+from hutch.models import DnsZone, DnsZoneList, PullZone, PullZoneList
 
 
 class Bunny:
@@ -153,6 +153,43 @@ class Bunny:
             if response.Items:
                 for zone in response.Items:
                     if zone.Domain and normalize_domain(zone.Domain) == domain:
+                        return zone
+
+            if not response.HasMoreItems:
+                return None
+
+            page += 1
+
+    def get_pull_zone_by_domain(self, domain: str) -> PullZone | None:
+        """
+        Get the pull zone that serves a domain name.
+
+        Args:
+            domain: Domain of the pull zone to get.
+
+        Returns:
+            Pull zone if one was found, otherwise `None`.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        domain = normalize_domain(domain)
+        page = 1
+
+        while True:
+            response = self.get(
+                "pullzone",
+                model=PullZoneList,
+                params={
+                    "page": str(page),
+                    "search": domain,
+                },
+            )
+
+            for zone in response.Items or []:
+                for hostname in zone.Hostnames or []:
+                    if hostname.Value and normalize_domain(hostname.Value) == domain:
                         return zone
 
             if not response.HasMoreItems:
