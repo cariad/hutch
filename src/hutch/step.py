@@ -8,13 +8,8 @@ from hutch.printing import COLOR, render
 from hutch.problem import Problem
 
 
-def print_fail(problem: Problem) -> None:
-    """
-    Print a step failure message to stderr.
-
-    Args:
-        problem: The problem that failed the step.
-    """
+def print_fail() -> None:
+    """End a task-list item with a "failed" note."""
 
     print(
         f" {bright_red('FAILED')}",
@@ -22,6 +17,15 @@ def print_fail(problem: Problem) -> None:
     )
 
     print(file=sys.stderr)
+
+
+def print_problem(problem: Problem) -> None:
+    """
+    Print a step failure message to stderr.
+
+    Args:
+        problem: The problem that failed the step.
+    """
 
     print(
         single_underline("PROBLEM:"),

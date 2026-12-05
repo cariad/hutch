@@ -7,8 +7,11 @@ class ReturnCode(IntEnum):
     SUCCESS = 0
     """The invocation was successful."""
 
-    NO_API_KEY = 3
+    UNHANDLED_ERROR = 3
+    """The invocation failed due to an unhandled error."""
+
+    NO_API_KEY = 4
     """The invocation failed because an API key wasn't found."""
 
-    NO_DNS_ZONE = 4
+    NO_DNS_ZONE = 5
     """The invocation failed because the domain isn't managed by bunny.net."""

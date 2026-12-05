@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 from friendrequest import FriendRequest
 from pydantic import ValidationError
 from pytest import fixture
@@ -17,6 +19,13 @@ def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
     return Bunny(api_key="test-api-key")
+
+
+@fixture
+def mock_bunny() -> Mock:
+    """A mock bunny.net API client to give canned responses to."""
+
+    return Mock(spec=Bunny)
 
 
 @fixture

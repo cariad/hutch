@@ -1,6 +1,6 @@
 # No DNS zone
 
-`hutch` stops with exit code `4` when your bunny.net account doesn't have a DNS zone for your website's domain.
+`hutch` stops with exit code `5` when your bunny.net account doesn't have a DNS zone for your website's domain.
 
 ## Problem
 
