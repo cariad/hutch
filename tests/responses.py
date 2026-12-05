@@ -2,7 +2,50 @@ from io import BytesIO
 from typing import Any
 
 from friendrequest import FriendRequest
+from friendrequest.expectations import CallExpectations
 from requests import Response
+
+
+def expect_add_storage_zone(
+    requests: FriendRequest,
+    name: str,
+) -> CallExpectations:
+    """
+    Expect a request to add a storage zone.
+
+    Args:
+        requests: `FriendRequest` to set the expectation on.
+        name: Expected storage zone name.
+
+    Returns:
+        The call's expectations, to describe the response with.
+    """
+
+    return requests.expect.post(
+        "/storagezone",
+        json={
+            "Name": name,
+            "Region": "DE",
+            "ReplicationRegions": [
+                "BR",
+                "CZ",
+                "ES",
+                "HK",
+                "JH",
+                "JP",
+                "LA",
+                "MI",
+                "NY",
+                "SE",
+                "SG",
+                "SYD",
+                "UK",
+                "WA",
+            ],
+            "StorageZoneType": 0,
+            "ZoneTier": 1,
+        },
+    )
 
 
 def expect_pull_zone_page(

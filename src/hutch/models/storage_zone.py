@@ -8,5 +8,8 @@ class StorageZone(BaseModel):
     Referenced from https://bunny.net/docs/api-reference/core/storage-zone/get-storage-zone.
     """
 
+    Id: int
+    """Storage zone ID."""
+
     Name: str | None
     """Storage zone name."""

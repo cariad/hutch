@@ -10,3 +10,25 @@ class AddStorageZone(BaseModel):
 
     Name: str
     """Storage zone name."""
+
+    Region: str
+    """Region in which to create the storage zone."""
+
+    ReplicationRegions: list[str]
+    """Regions in which to replicate the storage zone."""
+
+    StorageZoneType: int
+    """
+    S3 API compatibility support.
+
+    - 0 = Not Supported
+    - 1 = Supported
+    """
+
+    ZoneTier: int
+    """
+    Storage tier.
+
+    - 0 = Standard
+    - 1 = Edge (SSD)
+    """
