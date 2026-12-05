@@ -66,9 +66,17 @@ def to_list(items: Sequence[object]) -> str:
         List, or an empty string if there are no items.
     """
 
-    texts = [str(item) for item in items]
+    items = [str(i) for i in items]
 
-    if len(texts) < 2:
-        return "".join(texts)
+    match len(items):
+        case 0:
+            return ""
 
-    return f"{', '.join(texts[:-1])}, and {texts[-1]}"
+        case 1:
+            return items[0]
+
+        case 2:
+            return " and ".join(items)
+
+        case _:
+            return f"{', '.join(items[:-1])}, and {items[:-1]}"
