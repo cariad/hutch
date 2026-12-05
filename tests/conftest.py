@@ -4,7 +4,10 @@ from pytest import fixture
 
 from hutch.bunny import Bunny
 from hutch.models import DnsZone
+from hutch.problem import Problem
+from hutch.problem_slug import ProblemSlug
 from hutch.request import Request
+from hutch.return_code import ReturnCode
 from hutch.types import Styles
 from hutch.verb import Verb
 
@@ -14,6 +17,20 @@ def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
     return Bunny(api_key="test-api-key")
+
+
+@fixture
+def problem() -> Problem:
+    """A problem that styles its domain."""
+
+    domain = "cariad.engineering"
+
+    return Problem(
+        exit_code=ReturnCode.NO_DNS_ZONE,
+        explanation=t"{domain:domain} has a problem.",
+        resolution=t"Fix {domain:domain}.",
+        slug=ProblemSlug.NO_DNS_ZONE,
+    )
 
 
 @fixture
