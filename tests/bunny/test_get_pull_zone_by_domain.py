@@ -31,6 +31,7 @@ def test_get_pull_zone_by_domain(
             make_pull_zone(
                 hostname="cariad.engineering",
                 hostname_id=10,
+                name="pull-zone-1",
                 pull_zone_id=1,
             ),
         ],
@@ -47,6 +48,7 @@ def test_get_pull_zone_by_domain(
             ),
         ],
         Id=1,
+        Name="pull-zone-1",
     )
 
     assert zone == expected
@@ -73,6 +75,7 @@ def test_get_pull_zone_by_domain__normalised_hostname(
             make_pull_zone(
                 hostname=hostname,
                 hostname_id=10,
+                name="pull-zone-1",
                 pull_zone_id=1,
             ),
         ],
@@ -88,6 +91,7 @@ def test_get_pull_zone_by_domain__normalised_hostname(
             ),
         ],
         Id=1,
+        Name="pull-zone-1",
     )
 
     assert zone == expected
@@ -106,16 +110,19 @@ def test_get_pull_zone_by_domain__exact_match(
             make_pull_zone(
                 hostname="notcariad.engineering",
                 hostname_id=10,
+                name="pull-zone-1",
                 pull_zone_id=1,
             ),
             make_pull_zone(
                 hostname="www.cariad.engineering",
                 hostname_id=20,
+                name="pull-zone-2",
                 pull_zone_id=2,
             ),
             make_pull_zone(
                 hostname="cariad.engineering",
                 hostname_id=30,
+                name="pull-zone-3",
                 pull_zone_id=3,
             ),
         ],
@@ -131,6 +138,7 @@ def test_get_pull_zone_by_domain__exact_match(
             ),
         ],
         Id=3,
+        Name="pull-zone-3",
     )
 
     assert zone == expected
@@ -158,6 +166,7 @@ def test_get_pull_zone_by_domain__later_hostname(
                     },
                 ],
                 "Id": 1,
+                "Name": "pull-zone-1",
             },
         ],
     )
@@ -176,6 +185,7 @@ def test_get_pull_zone_by_domain__later_hostname(
             ),
         ],
         Id=1,
+        Name="pull-zone-1",
     )
 
     assert zone == expected
@@ -194,6 +204,7 @@ def test_get_pull_zone_by_domain__later_page(
             make_pull_zone(
                 hostname="notcariad.engineering",
                 hostname_id=10,
+                name="pull-zone-1",
                 pull_zone_id=1,
             ),
         ],
@@ -207,6 +218,7 @@ def test_get_pull_zone_by_domain__later_page(
             make_pull_zone(
                 hostname="cariad.engineering",
                 hostname_id=20,
+                name="pull-zone-2",
                 pull_zone_id=2,
             ),
         ],
@@ -225,6 +237,7 @@ def test_get_pull_zone_by_domain__later_page(
             ),
         ],
         Id=2,
+        Name="pull-zone-2",
     )
 
     assert zone == expected
@@ -243,6 +256,7 @@ def test_get_pull_zone_by_domain__no_exact_match(
             make_pull_zone(
                 hostname="notcariad.engineering",
                 hostname_id=10,
+                name="pull-zone-1",
                 pull_zone_id=1,
             ),
         ],
@@ -256,6 +270,7 @@ def test_get_pull_zone_by_domain__no_exact_match(
             make_pull_zone(
                 hostname="www.cariad.engineering",
                 hostname_id=20,
+                name="pull-zone-2",
                 pull_zone_id=2,
             ),
         ],
@@ -309,10 +324,12 @@ def test_get_pull_zone_by_domain__null_hostname(
                     },
                 ],
                 "Id": 1,
+                "Name": "pull-zone-1",
             },
             make_pull_zone(
                 hostname="cariad.engineering",
                 hostname_id=20,
+                name="pull-zone-2",
                 pull_zone_id=2,
             ),
         ],
@@ -328,6 +345,7 @@ def test_get_pull_zone_by_domain__null_hostname(
             ),
         ],
         Id=2,
+        Name="pull-zone-2",
     )
 
     assert zone == expected
@@ -346,10 +364,12 @@ def test_get_pull_zone_by_domain__null_hostnames(
             {
                 "Hostnames": None,
                 "Id": 1,
+                "Name": "pull-zone-1",
             },
             make_pull_zone(
                 hostname="cariad.engineering",
                 hostname_id=20,
+                name="pull-zone-2",
                 pull_zone_id=2,
             ),
         ],
@@ -365,6 +385,7 @@ def test_get_pull_zone_by_domain__null_hostnames(
             ),
         ],
         Id=2,
+        Name="pull-zone-2",
     )
 
     assert zone == expected

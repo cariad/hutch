@@ -15,3 +15,6 @@ class PullZone(BaseModel):
 
     Id: int
     """Pull zone ID."""
+
+    Name: str | None
+    """Name."""
