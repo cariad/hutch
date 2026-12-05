@@ -1,3 +1,30 @@
+from dns.resolver import NXDOMAIN, NoAnswer, resolve
+
+
+def get_nameservers(domain: str) -> tuple[str, ...]:
+    """
+    Look up a domain's nameservers in DNS.
+
+    Args:
+        domain: Domain name.
+
+    Returns:
+        Nameservers — normalised and sorted by `sort_domains`. Empty if the
+        domain doesn't exist or has no nameservers.
+
+    Raises:
+        DNSException: The lookup failed.
+    """
+
+    try:
+        answers = resolve(domain, "NS")
+
+    except NXDOMAIN, NoAnswer:
+        return ()
+
+    return sort_domains(*[str(answer.target) for answer in answers])
+
+
 def normalize_domain(domain: str) -> str:
     """
     Get a key for comparing domain names.
