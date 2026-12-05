@@ -4,5 +4,11 @@ from enum import StrEnum
 class ProblemSlug(StrEnum):
     """Slug of a problem's documentation page."""
 
+    NAMESERVER_LOOKUP_FAILED = "nameserver-lookup-failed"
+    """The domain's nameservers couldn't be looked up in DNS."""
+
+    NAMESERVERS_NOT_SET = "nameservers-not-set"
+    """The domain doesn't use its bunny.net DNS zone's nameservers."""
+
     NO_DNS_ZONE = "no-dns-zone"
     """The domain isn't in a bunny.net DNS zone."""
