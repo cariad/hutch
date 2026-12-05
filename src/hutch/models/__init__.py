@@ -6,6 +6,7 @@ from .pull_zone_hostname import PullZoneHostname
 from .pull_zone_list import PullZoneList
 from .storage_zone import StorageZone
 from .storage_zone_list import StorageZoneList
+from .update_storage_zone import UpdateStorageZone
 
 __all__ = [
     "AddStorageZone",
@@ -16,4 +17,5 @@ __all__ = [
     "PullZoneList",
     "StorageZone",
     "StorageZoneList",
+    "UpdateStorageZone",
 ]
