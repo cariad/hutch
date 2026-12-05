@@ -1,6 +1,6 @@
-from pytest import raises
+from pytest import mark, raises
 
-from hutch.printing import render
+from hutch.printing import render, to_list
 from hutch.types import Styles
 
 
@@ -61,6 +61,35 @@ def test_render__no_styles() -> None:
     assert render(t"Checking {domain:loud}.") == "Checking cariad.engineering."
 
 
+def test_render__sequence() -> None:
+    """Test that `render` renders a sequence as a list."""
+
+    nameservers = (
+        "coco.bunny.net",
+        "kiki.bunny.net",
+    )
+
+    rendered = render(t"Use {nameservers}.")
+
+    assert rendered == "Use coco.bunny.net and kiki.bunny.net."
+
+
+def test_render__sequence_styles(styles: Styles) -> None:
+    """Test that `render` styles each item of a sequence, but not the joins."""
+
+    nameservers = [
+        "coco.bunny.net",
+        "kiki.bunny.net",
+        "momo.bunny.net",
+    ]
+
+    rendered = render(t"Use {nameservers:starred}.", styles)
+
+    expected = "Use *coco.bunny.net*, *kiki.bunny.net*, and *momo.bunny.net*."
+
+    assert rendered == expected
+
+
 def test_render__styles(styles: Styles) -> None:
     """Test that `render` styles each value by its format specification."""
 
@@ -79,3 +108,36 @@ def test_render__unknown_style(styles: Styles) -> None:
 
     with raises(KeyError):
         render(t"Checking {domain:quiet}.", styles)
+
+
+@mark.parametrize(
+    ("items", "expected"),
+    [
+        (
+            [],
+            "",
+        ),
+        (
+            ["coco"],
+            "coco",
+        ),
+        (
+            ["coco", "kiki"],
+            "coco and kiki",
+        ),
+        (
+            ["coco", "kiki", "momo"],
+            "coco, kiki, and momo",
+        ),
+        (
+            ["coco", "kiki", "momo", "zuzu"],
+            "coco, kiki, momo, and zuzu",
+        ),
+    ],
+)
+def test_to_list(items: list[str], expected: str) -> None:
+    """Test that `to_list` joins items into a list."""
+
+    joined = to_list(items)
+
+    assert joined == expected
