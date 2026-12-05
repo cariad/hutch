@@ -46,8 +46,8 @@ def test_sort_domains() -> None:
     )
 
     assert domains == (
-        "alpha.bunny.net.",
+        "alpha.bunny.net",
         "bravo.bunny.net",
         "charlie.bunny.net",
-        "delta.bunny.net.",
+        "delta.bunny.net",
     )
