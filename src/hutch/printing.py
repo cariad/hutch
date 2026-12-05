@@ -2,7 +2,7 @@ from collections.abc import Callable, Sequence
 from inspect import cleandoc
 from string.templatelib import Template
 
-from ansiscape import yellow
+from ansiscape import bright_green, bright_red, yellow
 
 from hutch.types import Styles
 
@@ -10,7 +10,9 @@ _VALUE_MARKER = "\x00"
 """Marks where a template value belongs while the template's text is dedented."""
 
 COLOR: Styles = {
+    "bad": bright_red,
     "domain": yellow,
+    "good": bright_green,
 }
 """Styles that colour template values for a terminal."""
 

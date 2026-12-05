@@ -1,12 +1,12 @@
 from typing import Any
 
-from hutch.problem_slug import ProblemSlug
+from hutch.problem import Problem
 
 
 class StepFailed(Exception):
     """Raised when a problem prevents a step from completing."""
 
-    def __init__(self, problem: ProblemSlug) -> None:
+    def __init__(self, problem: Problem) -> None:
         """
         Initialise the exception.
 
@@ -17,13 +17,13 @@ class StepFailed(Exception):
         self._problem = problem
         """Problem that prevented the step from completing."""
 
-        super().__init__(problem)
+        super().__init__(problem.slug)
 
     def __reduce__(
         self,
     ) -> tuple[
         type[StepFailed],
-        tuple[ProblemSlug],
+        tuple[Problem],
         dict[str, Any],
     ]:
         """
@@ -40,7 +40,7 @@ class StepFailed(Exception):
         )
 
     @property
-    def problem(self) -> ProblemSlug:
+    def problem(self) -> Problem:
         """Problem that prevented the step from completing."""
 
         return self._problem
