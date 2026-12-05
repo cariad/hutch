@@ -6,6 +6,9 @@ nav = [
   { "Problems" = [
     "problems/index.md",
     { "No DNS zone" = "problems/no-dns-zone.md" },
+    { "No DNS zone nameservers" = "problems/no-dns-zone-nameservers.md" },
+    { "Nameserver lookup failed" = "problems/nameserver-lookup-failed.md" },
+    { "Nameservers not set" = "problems/nameservers-not-set.md" },
   ] },
   { "Contributing" = "contributing.md" },
   { "Development setup" = "development.md" },
@@ -51,6 +54,9 @@ Documentation = [
 Problems = [
   "problems/index.md",
   "problems/no-dns-zone.md",
+  "problems/no-dns-zone-nameservers.md",
+  "problems/nameserver-lookup-failed.md",
+  "problems/nameservers-not-set.md",
 ]
 
 [project.plugins.minify]

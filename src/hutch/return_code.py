@@ -15,3 +15,12 @@ class ReturnCode(IntEnum):
 
     NO_DNS_ZONE = 5
     """The invocation failed because the domain isn't managed by bunny.net."""
+
+    NO_DNS_ZONE_NAMESERVERS = 6
+    """The invocation failed because bunny.net didn't give the DNS zone's nameservers."""
+
+    NAMESERVER_LOOKUP_FAILED = 7
+    """The invocation failed because the domain's nameservers couldn't be looked up."""
+
+    NAMESERVERS_NOT_SET = 8
+    """The invocation failed because the domain doesn't use bunny.net's nameservers."""
