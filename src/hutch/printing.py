@@ -79,4 +79,4 @@ def to_list(items: Sequence[object]) -> str:
             return " and ".join(items)
 
         case _:
-            return f"{', '.join(items[:-1])}, and {items[:-1]}"
+            return f"{', '.join(items[:-1])}, and {items[-1]}"
