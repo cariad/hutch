@@ -71,12 +71,17 @@ def print_problem(problem: Problem) -> None:
 
 
 @contextmanager
-def step(text: str) -> Generator[None]:
+def step(
+    text: str,
+    *,
+    ok: str | None = None,
+) -> Generator[None]:
     """
     Wrap a step with a task-list item printed to stderr.
 
     Args:
         text: Task text.
+        ok: Text to show if the step passes.
     """
 
     print(
@@ -89,6 +94,6 @@ def step(text: str) -> Generator[None]:
     yield
 
     print(
-        f" {bright_green('OK')}",
+        f" {bright_green(ok or 'OK')}",
         file=sys.stderr,
     )

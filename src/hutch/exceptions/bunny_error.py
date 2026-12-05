@@ -98,6 +98,25 @@ class BunnyError(Exception):
         return f"bunny.net responded unexpectedly to {response.url}: {cause}"
 
     @property
+    def error_key(self) -> str | None:
+        """bunny.net's key for what went wrong, if the response has one."""
+
+        if self._response is None:
+            return None
+
+        try:
+            body = self._response.json()
+
+        except JSONDecodeError:
+            return None
+
+        if not isinstance(body, dict):
+            return None
+
+        key = body.get("ErrorKey")
+        return key if isinstance(key, str) else None
+
+    @property
     def response(self) -> Response | None:
         """bunny.net's response, if any."""
 

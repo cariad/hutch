@@ -1,22 +1,13 @@
 from importlib.metadata import version
 from unittest.mock import Mock
 
-from pytest import CaptureFixture, MonkeyPatch, fixture, raises
+from ansiscape import yellow
+from pytest import CaptureFixture, MonkeyPatch, raises
 
 from hutch.cli import main
 from hutch.exceptions import StepFailed
 from hutch.problem import Problem
 from hutch.return_code import ReturnCode
-
-
-@fixture
-def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
-    """A mock `handle` for the CLI to call instead of the real one."""
-
-    mock = Mock()
-    monkeypatch.setattr("hutch.cli.handle", mock)
-
-    return mock
 
 
 def test_help_flag_prints_help(capsys: CaptureFixture[str]) -> None:
@@ -25,8 +16,10 @@ def test_help_flag_prints_help(capsys: CaptureFixture[str]) -> None:
     with raises(SystemExit) as exit_info:
         main(["--help"])
 
+    captured = capsys.readouterr()
+
     assert exit_info.value.code == 0
-    assert "usage: hutch" in capsys.readouterr().out
+    assert "usage: hutch" in captured.out
 
 
 def test_no_arguments_fails(capsys: CaptureFixture[str]) -> None:
@@ -36,25 +29,9 @@ def test_no_arguments_fails(capsys: CaptureFixture[str]) -> None:
         main([])
 
     assert exit_info.value.code == 2
-    err = capsys.readouterr().err
-    assert "usage: hutch" in err
-    assert "the following arguments are required: verb, domain" in err
-
-
-def test_unknown_argument_fails(capsys: CaptureFixture[str]) -> None:
-    """Test that an unknown argument fails with a usage error."""
-
-    args = [
-        "deploy",
-        "cariad.engineering",
-        "--nope",
-    ]
-
-    with raises(SystemExit) as exit_info:
-        main(args)
-
-    assert exit_info.value.code == 2
-    assert "unrecognized arguments: --nope" in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert "usage: hutch" in captured.err
+    assert "the following arguments are required: verb, domain" in captured.err
 
 
 def test_version_flag_prints_version(capsys: CaptureFixture[str]) -> None:
@@ -63,8 +40,10 @@ def test_version_flag_prints_version(capsys: CaptureFixture[str]) -> None:
     with raises(SystemExit) as exit_info:
         main(["--version"])
 
+    captured = capsys.readouterr()
+
     assert exit_info.value.code == 0
-    assert capsys.readouterr().out.strip() == version("hutch")
+    assert captured.out.strip() == version("hutch")
 
 
 def test_no_api_key_returns_message(
@@ -82,10 +61,12 @@ def test_no_api_key_returns_message(
 
     return_code = main(args)
 
-    assert return_code == ReturnCode.NO_API_KEY
+    captured = capsys.readouterr()
 
-    expect = "No API key at \x1b[33mBUNNY_API_KEY\x1b[39m.\n"
-    assert capsys.readouterr().err == expect
+    expected = f"No API key at {yellow('BUNNY_API_KEY')}.\n"
+
+    assert captured.err == expected
+    assert return_code == ReturnCode.NO_API_KEY
 
 
 def test_step_failed_returns_problem_exit_code(

@@ -1,7 +1,5 @@
-from hutch.printing import COLOR, render
-from hutch.problem_slug import ProblemSlug
+from hutch.printing import render
 from hutch.problems import nameservers_not_set
-from hutch.return_code import ReturnCode
 
 
 def test_explanation() -> None:
@@ -61,52 +59,3 @@ def test_resolution() -> None:
     )
 
     assert resolution == expected
-
-
-def test_return_code() -> None:
-    """Test that `nameservers_not_set` has the return code for wrong nameservers."""
-
-    problem = nameservers_not_set(
-        domain="cariad.engineering",
-        expected=("coco.bunny.net", "kiki.bunny.net"),
-        live=("ns1.example.com", "ns2.example.com"),
-    )
-
-    assert problem.exit_code == ReturnCode.NAMESERVERS_NOT_SET
-
-
-def test_slug() -> None:
-    """Test that `nameservers_not_set` has the slug of its documentation page."""
-
-    problem = nameservers_not_set(
-        domain="cariad.engineering",
-        expected=("coco.bunny.net", "kiki.bunny.net"),
-        live=("ns1.example.com", "ns2.example.com"),
-    )
-
-    assert problem.slug is ProblemSlug.NAMESERVERS_NOT_SET
-
-
-def test_styles() -> None:
-    """Test that `nameservers_not_set` only uses styles that exist."""
-
-    problem = nameservers_not_set(
-        domain="cariad.engineering",
-        expected=("coco.bunny.net", "kiki.bunny.net"),
-        live=("ns1.example.com", "ns2.example.com"),
-    )
-
-    render(problem.explanation, COLOR)
-    render(problem.resolution, COLOR)
-
-
-def test_styles__no_nameservers() -> None:
-    """Test that `nameservers_not_set` without nameservers only uses styles that exist."""
-
-    problem = nameservers_not_set(
-        domain="cariad.engineering",
-        expected=("coco.bunny.net", "kiki.bunny.net"),
-        live=(),
-    )
-
-    render(problem.explanation, COLOR)

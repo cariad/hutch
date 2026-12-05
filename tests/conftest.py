@@ -1,11 +1,10 @@
+from collections.abc import Iterator
 from unittest.mock import Mock
 
 from friendrequest import FriendRequest
-from pydantic import ValidationError
-from pytest import fixture
+from pytest import MonkeyPatch, fixture
 
 from hutch.bunny import Bunny
-from hutch.models import DnsZone
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.request import Request
@@ -26,6 +25,36 @@ def mock_bunny() -> Mock:
     """A mock bunny.net API client to give canned responses to."""
 
     return Mock(spec=Bunny)
+
+
+@fixture
+def mock_get_nameservers(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock nameserver lookup for `handle` to give canned nameservers to."""
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.handle.get_nameservers", mock)
+
+    return mock
+
+
+@fixture
+def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock `handle` for the CLI to call instead of the real one."""
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.cli.handle", mock)
+
+    return mock
+
+
+@fixture
+def mock_resolve(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock DNS resolver for `hutch.domains` to give canned answers to."""
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.domains.resolve", mock)
+
+    return mock
 
 
 @fixture
@@ -53,15 +82,24 @@ def request_preview() -> Request:
 
 
 @fixture
-def requests() -> FriendRequest:
-    """A `FriendRequest` configured for the bunny.net API."""
+def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
+    """
+    A `FriendRequest` configured for the bunny.net API.
+
+    The bunny.net API client makes its requests through it for the length of the
+    test, and every expected request must have been made by the end.
+    """
 
     requests = FriendRequest()
     requests.expect.default_response(json={})
     requests.expect.header("AccessKey", "test-api-key")
     requests.expect.host("api.bunny.net")
 
-    return requests
+    monkeypatch.setattr("hutch.bunny.requests", requests)
+
+    yield requests
+
+    requests.assert_all_called()
 
 
 @fixture
@@ -72,16 +110,3 @@ def styles() -> Styles:
         "loud": str.upper,
         "starred": lambda value: f"*{value}*",
     }
-
-
-@fixture
-def validation_error() -> ValidationError:
-    """A `ValidationError` raised by fitting an empty body to `DnsZone`."""
-
-    try:
-        DnsZone.model_validate({})
-
-    except ValidationError as ex:
-        return ex
-
-    raise AssertionError("Validation unexpectedly passed")

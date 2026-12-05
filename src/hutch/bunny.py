@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from os import environ
 from time import sleep
@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey
 from hutch.models import (
+    AddPullZone,
     AddStorageZone,
     DnsZone,
     DnsZoneList,
@@ -46,6 +47,55 @@ class Bunny:
 
         self.host = "api.bunny.net"
         self.protocol = "https"
+
+    def _create_with_unique_name[T](
+        self,
+        domain: str,
+        *,
+        create: Callable[[str], T],
+        description: str,
+        name_taken: str,
+    ) -> T:
+        """
+        Create a resource with a unique name derived from a domain.
+
+        Tries again with a new name if bunny.net says the name is taken.
+
+        Args:
+            domain: Domain to derive the name from.
+            create: Function that creates the resource with a given name.
+            description: Kind of resource being created, for logging.
+            name_taken: bunny.net error key that means the name is taken.
+
+        Returns:
+            Whatever `create` returns.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        domain = normalize_domain(domain)
+        attempt = 0
+
+        while True:
+            attempt += 1
+            timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+            name = f"{domain}-{timestamp}".replace(".", "")
+
+            try:
+                return create(name)
+
+            except BunnyError as ex:
+                if ex.error_key != name_taken or attempt >= 5:
+                    raise
+
+            logger.debug(
+                "A %s named %s already exists; trying again",
+                description,
+                name,
+            )
+
+            sleep(1)
 
     @overload
     def _request[T: BaseModel](
@@ -116,22 +166,125 @@ class Bunny:
             return None
 
         try:
-            body = response.json()
+            return model.model_validate(response.json())
 
-        except requests.JSONDecodeError as ex:
+        except (requests.JSONDecodeError, ValidationError) as ex:
             raise BunnyError(
                 cause=ex,
                 response=response,
             ) from ex
 
-        try:
-            return model.model_validate(body)
+    def create_pull_zone(
+        self,
+        domain: str,
+        storage_zone_id: int,
+    ) -> None:
+        """
+        Create a pull zone.
 
-        except ValidationError as ex:
-            raise BunnyError(
-                cause=ex,
-                response=response,
-            ) from ex
+        Args:
+            domain: Domain to create a pull zone for.
+            storage_zone_id: ID of the origin storage zone.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        def create(name: str) -> None:
+            body = AddPullZone(
+                # Cache for 5 minutes by default — name-matching rules will override
+                # this for long-lived files.
+                CacheControlMaxAgeOverride=300,
+                # Don't cache in browsers by default — always check with the pull zone.
+                # Name-matching rules will override this for long-lived files.
+                CacheControlPublicMaxAgeOverride=0,
+                EnableGeoZoneAF=True,
+                EnableGeoZoneASIA=True,
+                EnableGeoZoneEU=True,
+                EnableGeoZoneSA=True,
+                EnableGeoZoneUS=True,
+                Name=name,
+                OriginType=2,  # Storage zone
+                RoutingFilters=["all"],
+                StorageZoneId=storage_zone_id,
+                TlsSecurityLevel=2,  # Modern only
+                Type=0,  # Premium
+                UseBackgroundUpdate=True,
+                UseStaleWhileOffline=True,
+                UseStaleWhileUpdating=True,
+            )
+
+            self.post("pullzone", body=body)
+
+        self._create_with_unique_name(
+            domain,
+            create=create,
+            description="pull zone",
+            name_taken="pullzone.name_taken",
+        )
+
+    def create_storage_zone_for_domain(self, domain: str) -> StorageZone:
+        """
+        Create a storage zone for a domain.
+
+        Args:
+            domain: Domain to create a storage zone for.
+
+        Returns:
+            Storage zone.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        def create(name: str) -> StorageZone:
+            add_body = AddStorageZone(
+                Name=name,
+                Region="DE",
+                ReplicationRegions=[
+                    "BR",
+                    "CZ",
+                    "ES",
+                    "HK",
+                    "JH",
+                    "JP",
+                    "LA",
+                    "MI",
+                    "NY",
+                    "SE",
+                    "SG",
+                    "SYD",
+                    "UK",
+                    "WA",
+                ],
+                StorageZoneType=0,
+                ZoneTier=1,
+            )
+
+            return self.post(
+                "storagezone",
+                body=add_body,
+                model=StorageZone,
+            )
+
+        storage_zone = self._create_with_unique_name(
+            domain,
+            create=create,
+            description="storage zone",
+            name_taken="storagezone.name_taken",
+        )
+
+        update_body = UpdateStorageZone(
+            Custom404FilePath="/404.html",
+        )
+
+        self.post(
+            "storagezone",
+            storage_zone.Id,
+            body=update_body,
+        )
+
+        return storage_zone
 
     def get[T: BaseModel](
         self,
@@ -160,95 +313,6 @@ class Bunny:
             model=model,
             params=params,
         )
-
-    def create_storage_zone_for_domain(self, domain: str) -> StorageZone:
-        """
-        Create a storage zone for a domain.
-
-        Args:
-            domain: Domain to create a storage zone for.
-
-        Returns:
-            Storage zone.
-
-        Raises:
-            BunnyError: The bunny.net API failed or did something unexpected.
-        """
-
-        domain = normalize_domain(domain)
-        attempt = 0
-
-        while True:
-            attempt += 1
-            timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-            name = f"{domain}-{timestamp}".replace(".", "")
-
-            add_body = AddStorageZone(
-                Name=name,
-                Region="DE",
-                ReplicationRegions=[
-                    "BR",
-                    "CZ",
-                    "ES",
-                    "HK",
-                    "JH",
-                    "JP",
-                    "LA",
-                    "MI",
-                    "NY",
-                    "SE",
-                    "SG",
-                    "SYD",
-                    "UK",
-                    "WA",
-                ],
-                StorageZoneType=0,
-                ZoneTier=1,
-            )
-
-            try:
-                storage_zone = self.post(
-                    "storagezone",
-                    body=add_body,
-                    model=StorageZone,
-                )
-
-                break
-
-            except BunnyError as ex:
-                res = ex.response
-
-                try:
-                    name_taken = (
-                        res is not None
-                        and res.json().get("ErrorKey") == "storagezone.name_taken"
-                    )
-
-                except requests.JSONDecodeError:
-                    name_taken = False
-
-                if name_taken and attempt < 5:
-                    logger.debug(
-                        "A storage zone named %s already exists; trying again",
-                        add_body.Name,
-                    )
-
-                    sleep(1)
-                    continue
-
-                raise
-
-        update_body = UpdateStorageZone(
-            Custom404FilePath="/404.html",
-        )
-
-        self.post(
-            "storagezone",
-            storage_zone.Id,
-            body=update_body,
-        )
-
-        return storage_zone
 
     def get_dns_zone_by_domain(self, domain: str) -> DnsZone | None:
         """
