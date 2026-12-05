@@ -20,6 +20,15 @@ def test_render__dedents() -> None:
     assert render(template) == expected
 
 
+def test_render__empty_styles() -> None:
+    """Test that `render` rejects any format specification when styles are empty."""
+
+    domain = "cariad.engineering"
+
+    with raises(KeyError):
+        render(t"Checking {domain:quiet}.", {})
+
+
 def test_render__many_line_value() -> None:
     """Test that a value with many lines doesn't change the indentation."""
 

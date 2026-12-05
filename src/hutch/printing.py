@@ -46,7 +46,7 @@ def render(template: Template, styles: Styles | None = None) -> str:
         strict=True,
     ):
         specification = interpolation.format_spec
-        style = styles[specification] if styles and specification else str
+        style = styles[specification] if styles is not None and specification else str
 
         parts.append(str(style(str(interpolation.value))))
         parts.append(following_text)
