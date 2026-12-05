@@ -12,6 +12,7 @@ from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey
 from hutch.models import (
     AddPullZone,
+    AddPullZoneCustomHostname,
     AddStorageZone,
     DnsZone,
     DnsZoneList,
@@ -249,11 +250,38 @@ class Bunny:
 
             self.post("pullzone", body=body)
 
-        self._create_with_unique_name(
+        _, name = self._create_with_unique_name(
             domain,
             create=create,
             description="pull zone",
             name_taken="pullzone.name_taken",
+        )
+
+        # bunny.net doesn't respond with the new pull zone after we create it, so we
+        # need to look it up to get its ID. But! If we check too early, the API won't
+        # always know it exists yet, so we keep checking until it does.
+        retries = 0
+
+        while (pull_zone := self.get_pull_zone_by_name(name)) is None:
+            if retries >= 30:
+                raise BunnyError(
+                    message=(
+                        f"Created pull zone {name}, but bunny.net still didn't know "
+                        "about it after 30 seconds. This is probably a temporary "
+                        "bunny.net issue, so please try again later."
+                    ),
+                )
+
+            retries += 1
+
+            logger.debug("Pull zone %s not found yet; checking again", name)
+            sleep(1)
+
+        self.post(
+            "pullzone",
+            pull_zone.Id,
+            "addHostname",
+            body=AddPullZoneCustomHostname(Hostname=domain),
         )
 
     def create_storage_zone_for_domain(self, domain: str) -> StorageZone:

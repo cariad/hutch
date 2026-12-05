@@ -148,6 +148,53 @@ def test_message(
 
 
 @mark.parametrize(
+    ("cause", "expected"),
+    [
+        (
+            None,
+            "Pull zone not found",
+        ),
+        (
+            ConnectionError("Connection refused"),
+            "Pull zone not found: Connection refused",
+        ),
+    ],
+)
+def test_message_given(
+    cause: Exception | None,
+    expected: str,
+) -> None:
+    """Test that `BunnyError` uses a given message."""
+
+    error = BunnyError(
+        cause=cause,
+        message="Pull zone not found",
+    )
+
+    assert str(error) == expected
+
+
+def test_message_given_with_response() -> None:
+    """Test that `BunnyError` prefers a given message to describing a response."""
+
+    error = BunnyError(
+        message="Pull zone not found",
+        response=make_response(500),
+    )
+
+    assert str(error) == "Pull zone not found"
+
+
+def test_pickle_with_message() -> None:
+    """Test that `BunnyError` with a given message survives pickling."""
+
+    error = BunnyError(message="Pull zone not found")
+    unpickled = loads(dumps(error))
+
+    assert str(unpickled) == "Pull zone not found"
+
+
+@mark.parametrize(
     "cause",
     [
         None,
