@@ -6,7 +6,12 @@ from hutch.bunny import Bunny
 from hutch.domains import get_nameservers, sort_domains
 from hutch.exceptions import StepFailed
 from hutch.printing import COLOR
-from hutch.problems import nameserver_lookup_failed, nameservers_not_set, no_dns_zone
+from hutch.problems import (
+    nameserver_lookup_failed,
+    nameservers_not_set,
+    no_dns_zone,
+    no_dns_zone_nameservers,
+)
 from hutch.request import Request
 from hutch.return_code import ReturnCode
 from hutch.step import step
@@ -36,6 +41,9 @@ def handle(
 
         if dns_zone is None:
             raise StepFailed(no_dns_zone(request.domain))
+
+        if not dns_zone.Nameserver1 or not dns_zone.Nameserver2:
+            raise StepFailed(no_dns_zone_nameservers(request.domain))
 
     with step("Checking nameservers..."):
         try:

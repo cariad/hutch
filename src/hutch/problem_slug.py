@@ -12,3 +12,6 @@ class ProblemSlug(StrEnum):
 
     NO_DNS_ZONE = "no-dns-zone"
     """The domain isn't in a bunny.net DNS zone."""
+
+    NO_DNS_ZONE_NAMESERVERS = "no-dns-zone-nameservers"
+    """bunny.net didn't give the nameservers of the domain's DNS zone."""

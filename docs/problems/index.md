@@ -5,5 +5,6 @@ When a `hutch` deployment fails, it'll link to one of these pages to help you so
 | Problem                                                 | Exit code |
 | -                                                       | -         |
 | [No DNS zone](no-dns-zone.md)                           | 5         |
-| [Nameserver lookup failed](nameserver-lookup-failed.md) | 6         |
-| [Nameservers not set](nameservers-not-set.md)           | 7         |
+| [No DNS zone nameservers](no-dns-zone-nameservers.md)   | 6         |
+| [Nameserver lookup failed](nameserver-lookup-failed.md) | 7         |
+| [Nameservers not set](nameservers-not-set.md)           | 8         |

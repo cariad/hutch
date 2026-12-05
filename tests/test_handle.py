@@ -1,7 +1,7 @@
 from unittest.mock import Mock
 
 from dns.exception import DNSException
-from pytest import MonkeyPatch, fixture, raises
+from pytest import MonkeyPatch, fixture, mark, raises
 
 from hutch.exceptions import StepFailed
 from hutch.handle import handle
@@ -150,3 +150,37 @@ def test_handle__no_nameservers(
 
     assert explanation == expected
     assert ex.value.problem.slug is ProblemSlug.NAMESERVERS_NOT_SET
+
+
+@mark.parametrize(
+    ("nameserver1", "nameserver2"),
+    [
+        ("", ""),
+        ("kiki.bunny.net", None),
+        (None, "coco.bunny.net"),
+        (None, None),
+    ],
+)
+def test_handle__no_dns_zone_nameservers(
+    mock_bunny: Mock,
+    mock_get_nameservers: Mock,
+    nameserver1: str | None,
+    nameserver2: str | None,
+    request_preview: Request,
+) -> None:
+    """Test that `handle` fails when bunny.net doesn't give the DNS zone's nameservers."""
+
+    mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
+        Domain="cariad.engineering",
+        Id=1,
+        Nameserver1=nameserver1,
+        Nameserver2=nameserver2,
+    )
+
+    mock_get_nameservers.return_value = ()
+
+    with raises(StepFailed) as ex:
+        handle(mock_bunny, request_preview)
+
+    assert ex.value.problem.slug is ProblemSlug.NO_DNS_ZONE_NAMESERVERS
+    mock_get_nameservers.assert_not_called()
