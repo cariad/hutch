@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import datetime
 from os import environ
 from time import sleep
@@ -55,7 +55,7 @@ class Bunny:
         create: Callable[[str], T],
         description: str,
         name_taken: str,
-    ) -> T:
+    ) -> tuple[T, str]:
         """
         Create a resource with a unique name derived from a domain.
 
@@ -68,7 +68,7 @@ class Bunny:
             name_taken: bunny.net error key that means the name is taken.
 
         Returns:
-            Whatever `create` returns.
+            Whatever `create` returns, and its unique name.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
@@ -83,7 +83,7 @@ class Bunny:
             name = f"{domain}-{timestamp}".replace(".", "")
 
             try:
-                return create(name)
+                return create(name), name
 
             except BunnyError as ex:
                 if ex.error_key != name_taken or attempt >= 5:
@@ -173,6 +173,39 @@ class Bunny:
                 cause=ex,
                 response=response,
             ) from ex
+
+    def _search_pull_zones(self, search: str) -> Iterator[PullZone]:
+        """
+        Search for pull zones.
+
+        Args:
+            search: Term to search for.
+
+        Yields:
+            Each pull zone that bunny.net matched to the search term.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        page = 1
+
+        while True:
+            response = self.get(
+                "pullzone",
+                model=PullZoneList,
+                params={
+                    "page": str(page),
+                    "search": search,
+                },
+            )
+
+            yield from response.Items or []
+
+            if not response.HasMoreItems:
+                return
+
+            page += 1
 
     def create_pull_zone(
         self,
@@ -267,7 +300,7 @@ class Bunny:
                 model=StorageZone,
             )
 
-        storage_zone = self._create_with_unique_name(
+        storage_zone, _ = self._create_with_unique_name(
             domain,
             create=create,
             description="storage zone",
@@ -366,27 +399,33 @@ class Bunny:
         """
 
         domain = normalize_domain(domain)
-        page = 1
 
-        while True:
-            response = self.get(
-                "pullzone",
-                model=PullZoneList,
-                params={
-                    "page": str(page),
-                    "search": domain,
-                },
-            )
+        for pull_zone in self._search_pull_zones(domain):
+            for hostname in pull_zone.Hostnames or []:
+                if hostname.Value and normalize_domain(hostname.Value) == domain:
+                    return pull_zone
 
-            for zone in response.Items or []:
-                for hostname in zone.Hostnames or []:
-                    if hostname.Value and normalize_domain(hostname.Value) == domain:
-                        return zone
+        return None
 
-            if not response.HasMoreItems:
-                return None
+    def get_pull_zone_by_name(self, name: str) -> PullZone | None:
+        """
+        Get a pull zone by its name.
 
-            page += 1
+        Args:
+            name: Name of the pull zone to get.
+
+        Returns:
+            Pull zone if one was found, otherwise `None`.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        for pull_zone in self._search_pull_zones(name):
+            if pull_zone.Name == name:
+                return pull_zone
+
+        return None
 
     def make_url(self, *path: object) -> str:
         """

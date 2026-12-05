@@ -200,6 +200,7 @@ def make_dns_zone(
 def make_pull_zone(
     hostname: str | None,
     hostname_id: int,
+    name: str | None,
     pull_zone_id: int,
 ) -> dict[str, Any]:
     """
@@ -208,6 +209,7 @@ def make_pull_zone(
     Args:
         hostname: Hostname.
         hostname_id: Hostname ID.
+        name: Name.
         pull_zone_id: Pull zone ID.
 
     Returns:
@@ -222,6 +224,7 @@ def make_pull_zone(
             },
         ],
         "Id": pull_zone_id,
+        "Name": name,
     }
 
 
