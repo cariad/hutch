@@ -4,4 +4,4 @@ When a `hutch` deployment fails, it'll link to one of these pages to help you so
 
 | Problem                       | Exit code |
 | -                             | -         |
-| [No DNS zone](no-dns-zone.md) | 4         |
+| [No DNS zone](no-dns-zone.md) | 5         |
