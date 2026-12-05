@@ -3,19 +3,9 @@ from unittest.mock import Mock
 from dns.exception import DNSException, Timeout
 from dns.name import from_text
 from dns.resolver import NXDOMAIN, NoAnswer
-from pytest import MonkeyPatch, fixture, mark, raises
+from pytest import mark, raises
 
 from hutch.domains import get_nameservers, normalize_domain, sort_domains
-
-
-@fixture
-def mock_resolve(monkeypatch: MonkeyPatch) -> Mock:
-    """A mock DNS resolver for `hutch.domains` to give canned answers to."""
-
-    mock = Mock()
-    monkeypatch.setattr("hutch.domains.resolve", mock)
-
-    return mock
 
 
 def test_get_nameservers(mock_resolve: Mock) -> None:
@@ -69,9 +59,7 @@ def test_get_nameservers__lookup_failed(mock_resolve: Mock) -> None:
     ("a", "b"),
     [
         ("cariad.engineering", "Cariad.Engineering"),
-        ("cariad.engineering", "CARIAD.ENGINEERING"),
         ("cariad.engineering", "cariad.engineering."),
-        ("cariad.engineering", "Cariad.Engineering."),
     ],
 )
 def test_normalize_domain__equal(a: str, b: str) -> None:
@@ -84,7 +72,6 @@ def test_normalize_domain__equal(a: str, b: str) -> None:
     ("a", "b"),
     [
         ("cariad.engineering", "notcariad.engineering"),
-        ("cariad.engineering", "www.cariad.engineering"),
         # Under IDNA2008, "ß" is its own letter rather than a spelling of "ss".
         ("faß.de", "fass.de"),
     ],

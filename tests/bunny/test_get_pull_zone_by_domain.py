@@ -1,12 +1,11 @@
-from unittest.mock import patch
+from typing import Any
 
 from friendrequest import FriendRequest
 from pytest import mark
 
 from hutch.bunny import Bunny
-from hutch.models import PullZone
-from hutch.models.pull_zone import PullZoneHostname
-from tests.responses import expect_pull_zone_page
+from hutch.models import PullZone, PullZoneHostname
+from tests.responses import expect_pull_zone_page, make_pull_zone
 
 
 @mark.parametrize(
@@ -27,23 +26,18 @@ def test_get_pull_zone_by_domain(
     # Every form of the domain is searched for in its normalised form.
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 10,
-                        "Value": "cariad.engineering",
-                    },
-                ],
-                "Id": 1,
-            },
+            make_pull_zone(
+                hostname="cariad.engineering",
+                hostname_id=10,
+                pull_zone_id=1,
+            ),
         ],
+        search="cariad.engineering",
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain(domain)
+    zone = bunny.get_pull_zone_by_domain(domain)
 
     expected = PullZone(
         Hostnames=[
@@ -56,8 +50,6 @@ def test_get_pull_zone_by_domain(
     )
 
     assert zone == expected
-
-    requests.assert_all_called()
 
 
 @mark.parametrize(
@@ -76,23 +68,17 @@ def test_get_pull_zone_by_domain__normalised_hostname(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 10,
-                        "Value": hostname,
-                    },
-                ],
-                "Id": 1,
-            },
+            make_pull_zone(
+                hostname=hostname,
+                hostname_id=10,
+                pull_zone_id=1,
+            ),
         ],
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     expected = PullZone(
         Hostnames=[
@@ -106,8 +92,6 @@ def test_get_pull_zone_by_domain__normalised_hostname(
 
     assert zone == expected
 
-    requests.assert_all_called()
-
 
 def test_get_pull_zone_by_domain__exact_match(
     bunny: Bunny,
@@ -117,41 +101,27 @@ def test_get_pull_zone_by_domain__exact_match(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 10,
-                        "Value": "notcariad.engineering",
-                    },
-                ],
-                "Id": 1,
-            },
-            {
-                "Hostnames": [
-                    {
-                        "Id": 20,
-                        "Value": "www.cariad.engineering",
-                    },
-                ],
-                "Id": 2,
-            },
-            {
-                "Hostnames": [
-                    {
-                        "Id": 30,
-                        "Value": "cariad.engineering",
-                    },
-                ],
-                "Id": 3,
-            },
+            make_pull_zone(
+                hostname="notcariad.engineering",
+                hostname_id=10,
+                pull_zone_id=1,
+            ),
+            make_pull_zone(
+                hostname="www.cariad.engineering",
+                hostname_id=20,
+                pull_zone_id=2,
+            ),
+            make_pull_zone(
+                hostname="cariad.engineering",
+                hostname_id=30,
+                pull_zone_id=3,
+            ),
         ],
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     expected = PullZone(
         Hostnames=[
@@ -165,8 +135,6 @@ def test_get_pull_zone_by_domain__exact_match(
 
     assert zone == expected
 
-    requests.assert_all_called()
-
 
 def test_get_pull_zone_by_domain__later_hostname(
     bunny: Bunny,
@@ -176,7 +144,6 @@ def test_get_pull_zone_by_domain__later_hostname(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
             {
@@ -195,8 +162,7 @@ def test_get_pull_zone_by_domain__later_hostname(
         ],
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     expected = PullZone(
         Hostnames=[
@@ -214,8 +180,6 @@ def test_get_pull_zone_by_domain__later_hostname(
 
     assert zone == expected
 
-    requests.assert_all_called()
-
 
 def test_get_pull_zone_by_domain__later_page(
     bunny: Bunny,
@@ -225,44 +189,33 @@ def test_get_pull_zone_by_domain__later_page(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 10,
-                        "Value": "notcariad.engineering",
-                    },
-                ],
-                "Id": 1,
-            },
+            make_pull_zone(
+                hostname="notcariad.engineering",
+                hostname_id=10,
+                pull_zone_id=1,
+            ),
         ],
         has_more_items=True,
     )
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         2,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 20,
-                        "Value": "cariad.engineering",
-                    },
-                ],
-                "Id": 2,
-            },
+            make_pull_zone(
+                hostname="cariad.engineering",
+                hostname_id=20,
+                pull_zone_id=2,
+            ),
         ],
         has_more_items=True,
     )
 
     # No request for page 3 is expected, so the search must stop at the match.
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     expected = PullZone(
         Hostnames=[
@@ -276,8 +229,6 @@ def test_get_pull_zone_by_domain__later_page(
 
     assert zone == expected
 
-    requests.assert_all_called()
-
 
 def test_get_pull_zone_by_domain__no_exact_match(
     bunny: Bunny,
@@ -287,63 +238,57 @@ def test_get_pull_zone_by_domain__no_exact_match(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 10,
-                        "Value": "notcariad.engineering",
-                    },
-                ],
-                "Id": 1,
-            },
+            make_pull_zone(
+                hostname="notcariad.engineering",
+                hostname_id=10,
+                pull_zone_id=1,
+            ),
         ],
         has_more_items=True,
     )
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         2,
         [
-            {
-                "Hostnames": [
-                    {
-                        "Id": 20,
-                        "Value": "www.cariad.engineering",
-                    },
-                ],
-                "Id": 2,
-            },
+            make_pull_zone(
+                hostname="www.cariad.engineering",
+                hostname_id=20,
+                pull_zone_id=2,
+            ),
         ],
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     assert zone is None
 
-    requests.assert_all_called()
 
-
-def test_get_pull_zone_by_domain__none(bunny: Bunny, requests: FriendRequest) -> None:
-    """Test that `get_pull_zone_by_domain` returns `None` for no match."""
+@mark.parametrize(
+    "items",
+    [
+        [],
+        None,
+    ],
+)
+def test_get_pull_zone_by_domain__no_items(
+    bunny: Bunny,
+    items: list[dict[str, Any]] | None,
+    requests: FriendRequest,
+) -> None:
+    """Test that `get_pull_zone_by_domain` returns `None` for an empty or null list."""
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
-        [],
+        items,
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     assert zone is None
-
-    requests.assert_all_called()
 
 
 def test_get_pull_zone_by_domain__null_hostname(
@@ -354,7 +299,6 @@ def test_get_pull_zone_by_domain__null_hostname(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
             {
@@ -366,20 +310,15 @@ def test_get_pull_zone_by_domain__null_hostname(
                 ],
                 "Id": 1,
             },
-            {
-                "Hostnames": [
-                    {
-                        "Id": 20,
-                        "Value": "cariad.engineering",
-                    },
-                ],
-                "Id": 2,
-            },
+            make_pull_zone(
+                hostname="cariad.engineering",
+                hostname_id=20,
+                pull_zone_id=2,
+            ),
         ],
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     expected = PullZone(
         Hostnames=[
@@ -392,8 +331,6 @@ def test_get_pull_zone_by_domain__null_hostname(
     )
 
     assert zone == expected
-
-    requests.assert_all_called()
 
 
 def test_get_pull_zone_by_domain__null_hostnames(
@@ -404,27 +341,21 @@ def test_get_pull_zone_by_domain__null_hostnames(
 
     expect_pull_zone_page(
         requests,
-        "cariad.engineering",
         1,
         [
             {
                 "Hostnames": None,
                 "Id": 1,
             },
-            {
-                "Hostnames": [
-                    {
-                        "Id": 20,
-                        "Value": "cariad.engineering",
-                    },
-                ],
-                "Id": 2,
-            },
+            make_pull_zone(
+                hostname="cariad.engineering",
+                hostname_id=20,
+                pull_zone_id=2,
+            ),
         ],
     )
 
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
+    zone = bunny.get_pull_zone_by_domain("cariad.engineering")
 
     expected = PullZone(
         Hostnames=[
@@ -437,26 +368,3 @@ def test_get_pull_zone_by_domain__null_hostnames(
     )
 
     assert zone == expected
-
-    requests.assert_all_called()
-
-
-def test_get_pull_zone_by_domain__null_items(
-    bunny: Bunny,
-    requests: FriendRequest,
-) -> None:
-    """Test that `get_pull_zone_by_domain` returns `None` for a null list of zones."""
-
-    expect_pull_zone_page(
-        requests,
-        "cariad.engineering",
-        1,
-        None,
-    )
-
-    with patch("hutch.bunny.requests", requests):
-        zone = bunny.get_pull_zone_by_domain("cariad.engineering")
-
-    assert zone is None
-
-    requests.assert_all_called()

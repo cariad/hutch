@@ -61,27 +61,14 @@ def test_render__no_styles() -> None:
     assert render(t"Checking {domain:loud}.") == "Checking cariad.engineering."
 
 
-def test_render__sequence() -> None:
-    """Test that `render` renders a sequence as a list."""
+def test_render__sequence(styles: Styles) -> None:
+    """Test that `render` renders a sequence as a list, styling each item but not the joins."""
 
     nameservers = (
         "coco.bunny.net",
         "kiki.bunny.net",
-    )
-
-    rendered = render(t"Use {nameservers}.")
-
-    assert rendered == "Use coco.bunny.net and kiki.bunny.net."
-
-
-def test_render__sequence_styles(styles: Styles) -> None:
-    """Test that `render` styles each item of a sequence, but not the joins."""
-
-    nameservers = [
-        "coco.bunny.net",
-        "kiki.bunny.net",
         "momo.bunny.net",
-    ]
+    )
 
     rendered = render(t"Use {nameservers:starred}.", styles)
 

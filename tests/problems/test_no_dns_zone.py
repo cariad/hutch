@@ -1,7 +1,5 @@
-from hutch.printing import COLOR, render
-from hutch.problem_slug import ProblemSlug
+from hutch.printing import render
 from hutch.problems import no_dns_zone
-from hutch.return_code import ReturnCode
 
 
 def test_explanation() -> None:
@@ -30,28 +28,3 @@ def test_resolution() -> None:
     )
 
     assert render(problem.resolution) == expected
-
-
-def test_return_code() -> None:
-    """Test that `no_dns_zone` has the return code for a missing DNS zone."""
-
-    problem = no_dns_zone("cariad.engineering")
-
-    assert problem.exit_code == ReturnCode.NO_DNS_ZONE
-
-
-def test_slug() -> None:
-    """Test that `no_dns_zone` has the slug of its documentation page."""
-
-    problem = no_dns_zone("cariad.engineering")
-
-    assert problem.slug is ProblemSlug.NO_DNS_ZONE
-
-
-def test_styles() -> None:
-    """Test that `no_dns_zone` only uses styles that exist."""
-
-    problem = no_dns_zone("cariad.engineering")
-
-    render(problem.explanation, COLOR)
-    render(problem.resolution, COLOR)

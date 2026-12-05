@@ -1,5 +1,5 @@
 from datetime import datetime
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from friendrequest import FriendRequest
 from pytest import raises
@@ -7,7 +7,7 @@ from pytest import raises
 from hutch.bunny import Bunny
 from hutch.exceptions import BunnyError
 from hutch.models import StorageZone
-from tests.responses import expect_add_storage_zone
+from tests.responses import expect_add_storage_zone, expect_storage_zone_name_taken
 
 
 def test_create_storage_zone_for_domain(
@@ -33,10 +33,7 @@ def test_create_storage_zone_for_domain(
         },
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.requests", requests),
-    ):
+    with patch("hutch.bunny.datetime") as mock_datetime:
         mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
         storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
 
@@ -47,7 +44,62 @@ def test_create_storage_zone_for_domain(
 
     assert storage_zone == expected
 
-    requests.assert_all_called()
+
+def test_create_storage_zone_for_domain__gives_up(
+    bunny: Bunny,
+    requests: FriendRequest,
+) -> None:
+    """Test that `create_storage_zone_for_domain` gives up after five names."""
+
+    expect_storage_zone_name_taken(
+        requests,
+        "cariadengineering-20261205123456",
+    )
+
+    expect_storage_zone_name_taken(
+        requests,
+        "cariadengineering-20261205123457",
+    )
+
+    expect_storage_zone_name_taken(
+        requests,
+        "cariadengineering-20261205123458",
+    )
+
+    expect_storage_zone_name_taken(
+        requests,
+        "cariadengineering-20261205123459",
+    )
+
+    expect_storage_zone_name_taken(
+        requests,
+        "cariadengineering-20261205123500",
+    )
+
+    with (
+        patch("hutch.bunny.datetime") as mock_datetime,
+        patch("hutch.bunny.sleep") as mock_sleep,
+        raises(BunnyError) as ex,
+    ):
+        mock_datetime.now.side_effect = [
+            datetime(2026, 12, 5, 12, 34, 56),
+            datetime(2026, 12, 5, 12, 34, 57),
+            datetime(2026, 12, 5, 12, 34, 58),
+            datetime(2026, 12, 5, 12, 34, 59),
+            datetime(2026, 12, 5, 12, 35, 0),
+        ]
+
+        bunny.create_storage_zone_for_domain("cariad.engineering")
+
+    expected_sleeps = [
+        call(1),
+        call(1),
+        call(1),
+        call(1),
+    ]
+
+    assert ex.value.error_key == "storagezone.name_taken"
+    assert mock_sleep.call_args_list == expected_sleeps
 
 
 def test_create_storage_zone_for_domain__name_taken(
@@ -56,14 +108,9 @@ def test_create_storage_zone_for_domain__name_taken(
 ) -> None:
     """Test that `create_storage_zone_for_domain` tries a new name."""
 
-    expect_add_storage_zone(
+    expect_storage_zone_name_taken(
         requests,
         "cariadengineering-20261205123456",
-    ).with_response(
-        json={
-            "ErrorKey": "storagezone.name_taken",
-        },
-        status=400,
     )
 
     expect_add_storage_zone(
@@ -85,7 +132,6 @@ def test_create_storage_zone_for_domain__name_taken(
 
     with (
         patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.requests", requests),
         patch("hutch.bunny.sleep") as mock_sleep,
     ):
         mock_datetime.now.side_effect = [
@@ -103,7 +149,6 @@ def test_create_storage_zone_for_domain__name_taken(
     assert storage_zone == expected
 
     mock_sleep.assert_called_once_with(1)
-    requests.assert_all_called()
 
 
 def test_create_storage_zone_for_domain__raises(
@@ -124,7 +169,6 @@ def test_create_storage_zone_for_domain__raises(
 
     with (
         patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
         mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
@@ -134,8 +178,6 @@ def test_create_storage_zone_for_domain__raises(
 
     assert response is not None
     assert response.status_code == 400
-
-    requests.assert_all_called()
 
 
 def test_create_storage_zone_for_domain__raises_without_json(
@@ -153,7 +195,6 @@ def test_create_storage_zone_for_domain__raises_without_json(
 
     with (
         patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.requests", requests),
         raises(BunnyError) as ex,
     ):
         mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
@@ -163,5 +204,3 @@ def test_create_storage_zone_for_domain__raises_without_json(
 
     assert response is not None
     assert response.status_code == 500
-
-    requests.assert_all_called()

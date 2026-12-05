@@ -1,11 +1,51 @@
 from pickle import dumps, loads
 
-from pydantic import ValidationError
 from pytest import mark
 from requests import ConnectionError, JSONDecodeError, Response
 
 from hutch.exceptions import BunnyError
+from tests.errors import make_validation_error
 from tests.responses import make_response
+
+
+@mark.parametrize(
+    ("response", "expected"),
+    [
+        (
+            None,
+            None,
+        ),
+        (
+            make_response(400),
+            None,
+        ),
+        (
+            make_response(400, "[]"),
+            None,
+        ),
+        (
+            make_response(400, "{}"),
+            None,
+        ),
+        (
+            make_response(400, '{"ErrorKey": 1}'),
+            None,
+        ),
+        (
+            make_response(400, '{"ErrorKey": "storagezone.name_taken"}'),
+            "storagezone.name_taken",
+        ),
+    ],
+)
+def test_error_key(
+    response: Response | None,
+    expected: str | None,
+) -> None:
+    """Test that `BunnyError` reads bunny.net's error key from its response."""
+
+    error = BunnyError(response=response)
+
+    assert error.error_key == expected
 
 
 def test_response_is_public() -> None:
@@ -16,15 +56,10 @@ def test_response_is_public() -> None:
     assert error.response is expected
 
 
-def test_response_defaults_to_none() -> None:
-    """Test that `BunnyError` has no response when it isn't given one."""
-
-    error = BunnyError()
-    assert error.response is None
-
-
-def test_message_on_misfit(validation_error: ValidationError) -> None:
+def test_message_on_misfit() -> None:
     """Test that `BunnyError` describes a body that doesn't fit the model."""
+
+    validation_error = make_validation_error()
 
     expected = (
         "bunny.net responded to https://api.bunny.net/foo with a body that doesn't "
@@ -141,6 +176,10 @@ def test_pickle_without_response(cause: Exception | None) -> None:
             make_response(200, "<html></html>"),
             JSONDecodeError("Expecting value", "<html></html>", 0),
         ),
+        (
+            make_response(200, "{}"),
+            make_validation_error(),
+        ),
     ],
 )
 def test_pickle_with_response(response: Response, cause: Exception | None) -> None:
@@ -155,26 +194,6 @@ def test_pickle_with_response(response: Response, cause: Exception | None) -> No
     expected = str(error)
 
     assert str(unpickled) == expected
-    assert unpickled.response.status_code == response.status_code
-    assert unpickled.response.text == response.text
-    assert unpickled.response.url == response.url
-
-
-def test_pickle_on_misfit(validation_error: ValidationError) -> None:
-    """Test that `BunnyError` survives pickling with a validation error cause."""
-
-    response = make_response(200, "{}")
-
-    error = BunnyError(
-        cause=validation_error,
-        response=response,
-    )
-
-    unpickled = loads(dumps(error))
-    expected = str(error)
-
-    assert str(unpickled) == expected
-
     assert unpickled.response.status_code == response.status_code
     assert unpickled.response.text == response.text
     assert unpickled.response.url == response.url
