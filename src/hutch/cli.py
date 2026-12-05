@@ -6,10 +6,13 @@ from logging import DEBUG, basicConfig
 
 from ansiscape import yellow
 
-from hutch.exceptions import NoApiKey
+from hutch.bunny import Bunny
+from hutch.exceptions import NoApiKey, StepFailed
 from hutch.handle import handle
+from hutch.problems import PROBLEMS
 from hutch.request import Request
 from hutch.return_code import ReturnCode
+from hutch.step import print_fail
 from hutch.verb import Verb
 
 
@@ -35,7 +38,7 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
     )
 
     try:
-        return handle(request)
+        bunny = Bunny()
 
     except NoApiKey:
         print(
@@ -44,6 +47,14 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
         )
 
         return ReturnCode.NO_API_KEY
+
+    try:
+        return handle(bunny, request)
+
+    except StepFailed as ex:
+        problem = PROBLEMS[ex.problem](request)
+        print_fail(problem)
+        return problem.exit_code
 
 
 def make_parser() -> ArgumentParser:
