@@ -1,6 +1,5 @@
 import logging
 from collections.abc import Mapping
-from datetime import datetime
 from os import environ
 from typing import overload
 
