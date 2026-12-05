@@ -10,6 +10,7 @@ class BunnyError(Exception):
     def __init__(
         self,
         cause: Exception | None = None,
+        message: str | None = None,
         response: Response | None = None,
     ) -> None:
         """
@@ -17,23 +18,27 @@ class BunnyError(Exception):
 
         Args:
             cause: Exception that made the response unusable, if any.
+            message: Description of what went wrong, to use instead of describing
+                the response.
             response: bunny.net's response, if any.
         """
 
         self._cause = cause
         """Exception that made the response unusable, if any."""
 
+        self._message = message
+        """Description of what went wrong, if given."""
+
         self._response = response
         """bunny.net's response, if any."""
 
-        message = self._make_message(response, cause)
-        super().__init__(message)
+        super().__init__(self._make_message(cause, message, response))
 
     def __reduce__(
         self,
     ) -> tuple[
         type[BunnyError],
-        tuple[Exception | None, Response | None],
+        tuple[Exception | None, str | None, Response | None],
         dict[str, Any],
     ]:
         """
@@ -45,22 +50,33 @@ class BunnyError(Exception):
 
         return (
             self.__class__,
-            (self._cause, self._response),
+            (self._cause, self._message, self._response),
             self.__dict__,
         )
 
     @staticmethod
-    def _make_message(response: Response | None, cause: Exception | None) -> str:
+    def _make_message(
+        cause: Exception | None,
+        message: str | None,
+        response: Response | None,
+    ) -> str:
         """
         Describe what went wrong.
 
         Args:
-            response: bunny.net's response, or `None` if there wasn't one.
             cause: Exception that made the response unusable, if any.
+            message: Description of what went wrong, if given.
+            response: bunny.net's response, or `None` if there wasn't one.
 
         Returns:
             Description of what went wrong.
         """
+
+        if message is not None:
+            if cause is None:
+                return message
+
+            return f"{message}: {cause}"
 
         if response is None:
             if cause is None:
