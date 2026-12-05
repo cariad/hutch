@@ -5,7 +5,7 @@ from pytest import raises
 
 from hutch.bunny import Bunny
 from hutch.exceptions import BunnyError
-from hutch.models import AddStorageZone, DnsZone
+from hutch.models import AddStorageZone, DnsZone, UpdateStorageZone
 
 
 def test_post_passes_url_headers_and_body(
@@ -68,6 +68,26 @@ def test_post_fits_model(
     )
 
     assert response == expected
+
+    requests.assert_all_called()
+
+
+def test_post_without_model_ignores_body(
+    bunny: Bunny,
+    requests: FriendRequest,
+) -> None:
+    """Test that `post` returns `None` without reading the body when given no model."""
+
+    requests.expect.post("/storagezone/123").with_response(body="not json")
+
+    with patch("hutch.bunny.requests", requests):
+        response = bunny.post(
+            "storagezone",
+            123,
+            body=UpdateStorageZone(Custom404FilePath="/404.html"),
+        )
+
+    assert response is None
 
     requests.assert_all_called()
 

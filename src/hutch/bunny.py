@@ -1,5 +1,7 @@
+import logging
 from collections.abc import Mapping
 from os import environ
+from typing import overload
 
 import requests
 from pydantic import BaseModel, ValidationError
@@ -7,6 +9,8 @@ from pydantic import BaseModel, ValidationError
 from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey
 from hutch.models import DnsZone, DnsZoneList, PullZone, PullZoneList
+
+logger = logging.getLogger(__name__)
 
 
 class Bunny:
@@ -33,26 +37,47 @@ class Bunny:
         self.host = "api.bunny.net"
         self.protocol = "https"
 
+    @overload
     def _request[T: BaseModel](
         self,
         method: str,
-        *path: str,
+        *path: object,
         model: type[T],
         json: Mapping[str, object] | None = None,
         params: Mapping[str, str] | None = None,
-    ) -> T:
+    ) -> T: ...
+
+    @overload
+    def _request(
+        self,
+        method: str,
+        *path: object,
+        model: None = None,
+        json: Mapping[str, object] | None = None,
+        params: Mapping[str, str] | None = None,
+    ) -> None: ...
+
+    def _request[T: BaseModel](
+        self,
+        method: str,
+        *path: object,
+        model: type[T] | None = None,
+        json: Mapping[str, object] | None = None,
+        params: Mapping[str, str] | None = None,
+    ) -> T | None:
         """
         Make a request to a bunny.net API endpoint.
 
         Args:
             method: HTTP method.
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to.
+            model: Pydantic model to fit the response to. If omitted, the
+                response is expected to have no body and is not read.
             json: JSON-serialisable body.
             params: Query parameters.
 
         Returns:
-            API response, fitted to `model`.
+            API response, fitted to `model`, or `None` if `model` is omitted.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
@@ -76,6 +101,9 @@ class Bunny:
 
         if response.status_code >= 300:
             raise BunnyError(response=response)
+
+        if model is None:
+            return None
 
         try:
             body = response.json()
@@ -197,7 +225,7 @@ class Bunny:
 
             page += 1
 
-    def make_url(self, *path: str) -> str:
+    def make_url(self, *path: object) -> str:
         """
         Make a fully-qualified URL to a bunny.net API endpoint.
 
@@ -208,25 +236,42 @@ class Bunny:
             Fully-qualified URL to a bunny.net API endpoint.
         """
 
-        resource = "/".join([p.strip("/") for p in path])
+        resource = "/".join([str(p).strip("/") for p in path])
         return f"{self.protocol}://{self.host}/{resource}"
+
+    @overload
+    def post[T: BaseModel](
+        self,
+        *path: object,
+        model: type[T],
+        body: BaseModel | None = None,
+    ) -> T: ...
+
+    @overload
+    def post(
+        self,
+        *path: object,
+        model: None = None,
+        body: BaseModel | None = None,
+    ) -> None: ...
 
     def post[T: BaseModel](
         self,
-        *path: str,
-        model: type[T],
+        *path: object,
+        model: type[T] | None = None,
         body: BaseModel | None = None,
-    ) -> T:
+    ) -> T | None:
         """
         Post to a bunny.net API endpoint.
 
         Args:
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to.
+            model: Pydantic model to fit the response to. If omitted, the
+                response is expected to have no body and is not read.
             body: Body to post.
 
         Returns:
-            API response, fitted to `model`.
+            API response, fitted to `model`, or `None` if `model` is omitted.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
