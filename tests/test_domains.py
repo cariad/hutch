@@ -41,6 +41,7 @@ def test_sort_domains() -> None:
         "alpha.bunny.net.",
         None,
         "charlie.bunny.net",
+        "ALPHA.BUNNY.NET",
         "",
         "bravo.bunny.net",
     )

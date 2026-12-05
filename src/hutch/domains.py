@@ -16,13 +16,13 @@ def normalize_domain(domain: str) -> str:
 
 def sort_domains(*domains: str | None) -> tuple[str, ...]:
     """
-    Normalise and sort domain names, so that equal sets compare equal.
+    Normalise, deduplicate and sort domain names, so that equal sets compare equal.
 
     Args:
         domains: Domain names. Empty names and `None` are dropped.
 
     Returns:
-        Normalised domain names in alphabetical order.
+        Unique normalised domain names in alphabetical order.
     """
 
-    return tuple(sorted([normalize_domain(domain) for domain in domains if domain]))
+    return tuple(sorted({normalize_domain(domain) for domain in domains if domain}))
