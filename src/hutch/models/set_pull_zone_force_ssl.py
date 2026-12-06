@@ -8,8 +8,8 @@ class SetPullZoneForceSsl(BaseModel):
     Referenced from https://bunny.net/docs/api-reference/core/pull-zone/set-force-ssl.
     """
 
-    Hostname: str
-    """Hostname."""
-
     ForceSSL: bool
     """Indicates whether or not the hostname redirects HTTP requests to HTTPS."""
+
+    Hostname: str
+    """Hostname."""

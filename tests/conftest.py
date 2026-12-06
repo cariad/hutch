@@ -8,12 +8,27 @@ from pytest import MonkeyPatch, fixture
 
 from hutch.bunny import Bunny
 from hutch.configuration import Configuration
+from hutch.edge_rules import (
+    make_content_type_edge_rule,
+    make_immutable_edge_rules,
+    make_redirect_edge_rule,
+)
+from hutch.models import (
+    DnsRecord,
+    PullZone,
+    PullZoneEdgeRule,
+    PullZoneSettings,
+    StorageZone,
+)
+from hutch.opinions import make_pull_zone_settings
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.request import Request
 from hutch.return_code import ReturnCode
 from hutch.types import Styles
 from hutch.verb import Verb
+from hutch.website import Website
+from tests.models import make_dns_record, make_edge_rule, make_hostname
 
 
 @fixture
@@ -59,10 +74,66 @@ def configuration_validation_error() -> ValidationError:
 
 
 @fixture
-def mock_bunny() -> Mock:
-    """A mock bunny.net API client to give canned responses to."""
+def dns_records() -> list[DnsRecord]:
+    """The DNS records of a deployed cariad.engineering, in DNS zone 1."""
 
-    return Mock(spec=Bunny)
+    return [
+        make_dns_record(11, "", "cariad-engineering-20261205123456.b-cdn.net"),
+        make_dns_record(12, "www", "cariad-engineering-20261205123456.b-cdn.net"),
+    ]
+
+
+@fixture
+def edge_rules() -> list[PullZoneEdgeRule]:
+    """
+    The edge rules of a deployed cariad.engineering with the default configuration.
+
+    Their IDs are `guid-1` to `guid-9`, in the order a deployment adds them.
+    """
+
+    wanted = [
+        make_redirect_edge_rule(
+            "www.cariad.engineering",
+            "cariad.engineering",
+            except_acme_challenges=True,
+        ),
+        make_redirect_edge_rule(
+            "cariad-engineering-20261205123456.b-cdn.net",
+            "cariad.engineering",
+        ),
+        make_content_type_edge_rule("webmanifest", "application/manifest+json"),
+        *make_immutable_edge_rules("css"),
+        *make_immutable_edge_rules("webp"),
+        *make_immutable_edge_rules("woff2"),
+    ]
+
+    return [
+        make_edge_rule(edge_rule, f"guid-{index}")
+        for index, edge_rule in enumerate(wanted, start=1)
+    ]
+
+
+@fixture
+def mock_bunny(
+    new_pull_zone: PullZone,
+    new_storage_zone: StorageZone,
+) -> Mock:
+    """
+    A mock bunny.net API client to give canned responses to.
+
+    Its bunny.net account is empty until a test says otherwise, and it creates
+    `new_storage_zone` and `new_pull_zone`.
+    """
+
+    mock = Mock(spec=Bunny)
+
+    mock.create_pull_zone.return_value = new_pull_zone
+    mock.create_storage_zone_for_domain.return_value = new_storage_zone
+    mock.get_dns_records.return_value = []
+    mock.list_pull_zones.return_value = []
+    mock.list_storage_zones.return_value = []
+
+    return mock
 
 
 @fixture
@@ -122,6 +193,36 @@ def mock_resolve(monkeypatch: MonkeyPatch) -> Mock:
 
 
 @fixture
+def new_pull_zone(pull_zone_settings: PullZoneSettings) -> PullZone:
+    """Pull zone 456 as bunny.net creates it for cariad.engineering, not yet set up."""
+
+    return PullZone(
+        **pull_zone_settings.model_dump(),
+        EdgeRules=[],
+        Hostnames=[
+            make_hostname(
+                10,
+                "cariad-engineering-20261205123456.b-cdn.net",
+                is_system_hostname=True,
+            ),
+        ],
+        Id=456,
+        Name="cariad-engineering-20261205123456",
+    )
+
+
+@fixture
+def new_storage_zone() -> StorageZone:
+    """Storage zone 123 as bunny.net creates it for cariad.engineering, not yet set up."""
+
+    return StorageZone(
+        Custom404FilePath=None,
+        Id=123,
+        Name="cariad-engineering-20261205123456",
+    )
+
+
+@fixture
 def problem() -> Problem:
     """A problem that styles its domain."""
 
@@ -133,6 +234,46 @@ def problem() -> Problem:
         resolution=t"Fix {domain:domain}.",
         slug=ProblemSlug.NO_DNS_ZONE,
     )
+
+
+@fixture
+def pull_zone(
+    edge_rules: list[PullZoneEdgeRule],
+    pull_zone_settings: PullZoneSettings,
+) -> PullZone:
+    """Pull zone 456 of a deployed cariad.engineering that needs no changes."""
+
+    return PullZone(
+        **pull_zone_settings.model_dump(),
+        EdgeRules=edge_rules,
+        Hostnames=[
+            make_hostname(
+                10,
+                "cariad-engineering-20261205123456.b-cdn.net",
+                is_system_hostname=True,
+            ),
+            make_hostname(
+                20,
+                "cariad.engineering",
+                force_ssl=True,
+                has_certificate=True,
+            ),
+            make_hostname(
+                30,
+                "www.cariad.engineering",
+                has_certificate=True,
+            ),
+        ],
+        Id=456,
+        Name="cariad-engineering-20261205123456",
+    )
+
+
+@fixture
+def pull_zone_settings() -> PullZoneSettings:
+    """The settings Hutch wants a pull zone to have, with storage zone 123 as its origin."""
+
+    return make_pull_zone_settings(123)
 
 
 @fixture
@@ -196,6 +337,16 @@ def request_preview_subdomain() -> Request:
 
 
 @fixture
+def request_preview_www() -> Request:
+    """A request to preview a website at a `www` subdomain."""
+
+    return Request(
+        domain="www.cariad.engineering",
+        verb=Verb.PREVIEW,
+    )
+
+
+@fixture
 def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
     """
     A `FriendRequest` configured for the bunny.net API.
@@ -217,6 +368,17 @@ def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
 
 
 @fixture
+def storage_zone() -> StorageZone:
+    """Storage zone 123 of a deployed cariad.engineering that needs no changes."""
+
+    return StorageZone(
+        Custom404FilePath="/404.html",
+        Id=123,
+        Name="cariad-engineering-20261205123456",
+    )
+
+
+@fixture
 def styles() -> Styles:
     """Styles that make their effect visible in plain text."""
 
@@ -224,3 +386,27 @@ def styles() -> Styles:
         "loud": str.upper,
         "starred": lambda value: f"*{value}*",
     }
+
+
+@fixture
+def website() -> Website:
+    """The website cariad.engineering, with its records in DNS zone 1."""
+
+    return Website(
+        dns_zone_domain="cariad.engineering",
+        dns_zone_id=1,
+        domain="cariad.engineering",
+        redirecting_domain="www.cariad.engineering",
+    )
+
+
+@fixture
+def website_www() -> Website:
+    """The website www.cariad.engineering, with its records in DNS zone 1."""
+
+    return Website(
+        dns_zone_domain="cariad.engineering",
+        dns_zone_id=1,
+        domain="www.cariad.engineering",
+        redirecting_domain="cariad.engineering",
+    )

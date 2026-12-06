@@ -16,20 +16,21 @@ from hutch.models import (
     AddPullZoneCustomHostname,
     AddPullZoneEdgeRule,
     AddStorageZone,
+    DnsRecord,
     DnsZone,
     DnsZoneList,
+    DnsZoneRecords,
     PullZone,
-    PullZoneEdgeRuleTrigger,
     PullZoneList,
+    PullZoneSettings,
     SetPullZoneForceSsl,
     StorageZone,
+    StorageZoneList,
     UpdateStorageZone,
 )
+from hutch.unique_names import make_unique_name
 
 logger = logging.getLogger(__name__)
-
-ONE_YEAR = 31_536_000
-"""One year (365 days), in seconds."""
 
 
 class Bunny:
@@ -55,30 +56,6 @@ class Bunny:
 
         self.host = "api.bunny.net"
         self.protocol = "https"
-
-    def _add_edge_rule(
-        self,
-        pull_zone_id: int,
-        edge_rule: AddPullZoneEdgeRule,
-    ) -> None:
-        """
-        Add an edge rule to a pull zone.
-
-        Args:
-            pull_zone_id: ID of the pull zone.
-            edge_rule: Edge rule to add.
-
-        Raises:
-            BunnyError: The bunny.net API failed or did something unexpected.
-        """
-
-        self.post(
-            "pullzone",
-            pull_zone_id,
-            "edgerules",
-            "addOrUpdate",
-            body=edge_rule,
-        )
 
     def _create_with_unique_name[T](
         self,
@@ -106,13 +83,11 @@ class Bunny:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        domain = normalize_domain(domain)
         attempt = 0
 
         while True:
             attempt += 1
-            timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-            name = f"{domain}-{timestamp}".replace(".", "")
+            name = make_unique_name(domain, datetime.now())
 
             try:
                 return create(name), name
@@ -129,30 +104,44 @@ class Bunny:
 
             sleep(1)
 
-    @staticmethod
-    def _extension_triggers(extension: str) -> list[PullZoneEdgeRuleTrigger]:
+    def _get_pull_zones(self, search: str | None = None) -> Iterator[PullZone]:
         """
-        Make edge rule triggers that match files with a filename extension.
+        Get pull zones, a page at a time.
 
         Args:
-            extension: Filename extension, without a leading dot.
+            search: Term to search for. Every pull zone is got if omitted.
 
-        Returns:
-            Triggers, for an edge rule that needs all of them to match.
+        Yields:
+            Each pull zone, or each one that bunny.net matched to the search term.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        return [
-            PullZoneEdgeRuleTrigger(
-                PatternMatches=[extension],
-                PatternMatchingType=0,  # Any
-                Type=3,  # URL Extension
-            ),
-            PullZoneEdgeRuleTrigger(
-                PatternMatches=["404"],
-                PatternMatchingType=2,  # None
-                Type=8,  # Status Code
-            ),
-        ]
+        page = 1
+
+        while True:
+            params = {
+                "page": str(page),
+            }
+
+            if search is not None:
+                params["search"] = search
+
+            response = self.get(
+                "pullzone",
+                model=PullZoneList,
+                params=params,
+                # A page of pull zones carries all their edge rules, so it's slow.
+                timeout=30,
+            )
+
+            yield from response.Items or []
+
+            if not response.HasMoreItems:
+                return
+
+            page += 1
 
     @overload
     def _request[T: BaseModel](
@@ -244,69 +233,29 @@ class Bunny:
                 response=response,
             ) from ex
 
-    def _search_pull_zones(self, search: str) -> Iterator[PullZone]:
+    def add_edge_rule(
+        self,
+        pull_zone_id: int,
+        edge_rule: AddPullZoneEdgeRule,
+    ) -> None:
         """
-        Search for pull zones.
+        Add an edge rule to a pull zone.
 
         Args:
-            search: Term to search for.
-
-        Yields:
-            Each pull zone that bunny.net matched to the search term.
+            pull_zone_id: ID of the pull zone.
+            edge_rule: Edge rule to add.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        page = 1
-
-        while True:
-            response = self.get(
-                "pullzone",
-                model=PullZoneList,
-                params={
-                    "page": str(page),
-                    "search": search,
-                },
-            )
-
-            yield from response.Items or []
-
-            if not response.HasMoreItems:
-                return
-
-            page += 1
-
-    @staticmethod
-    def _successful_extension_triggers(
-        extension: str,
-    ) -> list[PullZoneEdgeRuleTrigger]:
-        """
-        Make edge rule triggers that match successful responses for an extension.
-
-        The triggers match files with the filename extension. A response is
-        successful when its status code is 200 (OK), 206 (Partial Content), or 304
-        (Not Modified).
-
-        Args:
-            extension: Filename extension, without a leading dot.
-
-        Returns:
-            Triggers, for an edge rule that needs all of them to match.
-        """
-
-        return [
-            PullZoneEdgeRuleTrigger(
-                PatternMatches=[extension],
-                PatternMatchingType=0,  # Any
-                Type=3,  # URL Extension
-            ),
-            PullZoneEdgeRuleTrigger(
-                PatternMatches=["200", "206", "304"],
-                PatternMatchingType=0,  # Any
-                Type=8,  # Status Code
-            ),
-        ]
+        self.post(
+            "pullzone",
+            pull_zone_id,
+            "edgerules",
+            "addOrUpdate",
+            body=edge_rule,
+        )
 
     def add_pull_zone_hostname(
         self,
@@ -330,54 +279,6 @@ class Bunny:
             "addHostname",
             body=AddPullZoneCustomHostname(
                 Hostname=normalize_domain(hostname),
-            ),
-        )
-
-    def cache_for_one_year(
-        self,
-        pull_zone_id: int,
-        extension: str,
-    ) -> None:
-        """
-        Cache a pull zone's files with a filename extension for a year.
-
-        The files are cached for a year both in the pull zone and in browsers, and
-        browsers are told that the files never change. Only successful responses are
-        cached for a year. Errors and "not found" responses keep the pull zone's own
-        cache times, so a missing file can still be added later, and browsers don't
-        keep a failure.
-
-        Args:
-            pull_zone_id: ID of the pull zone.
-            extension: Filename extension, without a leading dot.
-
-        Raises:
-            BunnyError: The bunny.net API failed or did something unexpected.
-        """
-
-        self._add_edge_rule(
-            pull_zone_id,
-            AddPullZoneEdgeRule(
-                ActionParameter1=str(ONE_YEAR),
-                ActionParameter2=None,
-                ActionType=3,  # Override Cache Time
-                Description=f"Cache .{extension} files for a year in the pull zone",
-                Enabled=True,
-                TriggerMatchingType=1,  # All
-                Triggers=self._successful_extension_triggers(extension),
-            ),
-        )
-
-        self._add_edge_rule(
-            pull_zone_id,
-            AddPullZoneEdgeRule(
-                ActionParameter1="Cache-Control",
-                ActionParameter2=f"public, max-age={ONE_YEAR}, immutable",
-                ActionType=5,  # Set Response Header
-                Description=f"Cache .{extension} files for a year in browsers",
-                Enabled=True,
-                TriggerMatchingType=1,  # All
-                Triggers=self._successful_extension_triggers(extension),
             ),
         )
 
@@ -415,14 +316,14 @@ class Bunny:
     def create_pull_zone(
         self,
         domain: str,
-        storage_zone_id: int,
+        settings: PullZoneSettings,
     ) -> PullZone:
         """
         Create a pull zone.
 
         Args:
             domain: Domain to create a pull zone for.
-            storage_zone_id: ID of the origin storage zone.
+            settings: Settings to create the pull zone with.
 
         Returns:
             Pull zone.
@@ -433,27 +334,8 @@ class Bunny:
 
         def create(name: str) -> None:
             body = AddPullZone(
-                # Cache for 5 minutes by default — name-matching rules will override
-                # this for long-lived files.
-                CacheControlMaxAgeOverride=300,
-                # Don't cache in browsers by default — always check with the pull zone.
-                # Name-matching rules will override this for long-lived files.
-                CacheControlPublicMaxAgeOverride=0,
-                CacheErrorResponses=False,
-                EnableGeoZoneAF=True,
-                EnableGeoZoneASIA=True,
-                EnableGeoZoneEU=True,
-                EnableGeoZoneSA=True,
-                EnableGeoZoneUS=True,
+                **settings.model_dump(),
                 Name=name,
-                OriginType=2,  # Storage zone
-                RoutingFilters=["all"],
-                StorageZoneId=storage_zone_id,
-                TlsSecurityLevel=2,  # Modern only
-                Type=0,  # Premium
-                UseBackgroundUpdate=True,
-                UseStaleWhileOffline=True,
-                UseStaleWhileUpdating=True,
             )
 
             self.post("pullzone", body=body)
@@ -538,48 +420,71 @@ class Bunny:
             name_taken="storagezone.name_taken",
         )
 
-        update_body = UpdateStorageZone(
-            Custom404FilePath="/404.html",
-        )
-
-        self.post(
-            "storagezone",
-            storage_zone.Id,
-            body=update_body,
-        )
-
         return storage_zone
 
-    def enforce_ssl(
-        self,
-        pull_zone_id: int,
-        hostname: str,
-    ) -> None:
+    def delete(self, *path: object) -> None:
         """
-        Enforce HTTPS on a pull zone hostname by redirecting HTTP requests to HTTPS.
+        Delete a resource via a bunny.net API endpoint.
 
         Args:
-            pull_zone_id: ID of the pull zone.
-            hostname: Hostname to enforce HTTPS on.
+            path: Path to the endpoint.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        self.post(
+        self._request("DELETE", *path)
+
+    def delete_dns_record(
+        self,
+        dns_zone_id: int,
+        dns_record_id: int,
+    ) -> None:
+        """
+        Delete a DNS record from a DNS zone.
+
+        Args:
+            dns_zone_id: ID of the DNS zone.
+            dns_record_id: ID of the DNS record.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.delete(
+            "dnszone",
+            dns_zone_id,
+            "records",
+            dns_record_id,
+        )
+
+    def delete_edge_rule(
+        self,
+        pull_zone_id: int,
+        edge_rule_id: str,
+    ) -> None:
+        """
+        Delete an edge rule from a pull zone.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            edge_rule_id: ID of the edge rule.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.delete(
             "pullzone",
             pull_zone_id,
-            "setForceSSL",
-            body=SetPullZoneForceSsl(
-                Hostname=normalize_domain(hostname),
-                ForceSSL=True,
-            ),
+            "edgerules",
+            edge_rule_id,
         )
 
     @overload
     def get[T: BaseModel](
         self,
-        *path: str,
+        *path: object,
         model: type[T],
         params: Mapping[str, str] | None = None,
         timeout: float = 3,
@@ -588,7 +493,7 @@ class Bunny:
     @overload
     def get(
         self,
-        *path: str,
+        *path: object,
         model: None = None,
         params: Mapping[str, str] | None = None,
         timeout: float = 3,
@@ -596,7 +501,7 @@ class Bunny:
 
     def get[T: BaseModel](
         self,
-        *path: str,
+        *path: object,
         model: type[T] | None = None,
         params: Mapping[str, str] | None = None,
         timeout: float = 3,
@@ -625,6 +530,28 @@ class Bunny:
             params=params,
             timeout=timeout,
         )
+
+    def get_dns_records(self, dns_zone_id: int) -> list[DnsRecord]:
+        """
+        Get a DNS zone's records.
+
+        Args:
+            dns_zone_id: ID of the DNS zone.
+
+        Returns:
+            DNS records.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        response = self.get(
+            "dnszone",
+            dns_zone_id,
+            model=DnsZoneRecords,
+        )
+
+        return response.Records or []
 
     def get_dns_zone_by_domain(self, domain: str) -> DnsZone | None:
         """
@@ -663,28 +590,25 @@ class Bunny:
 
             page += 1
 
-    def get_pull_zone_by_domain(self, domain: str) -> PullZone | None:
+    def get_pull_zone(self, pull_zone_id: int) -> PullZone:
         """
-        Get the pull zone that serves a domain name.
+        Get a pull zone.
 
         Args:
-            domain: Domain of the pull zone to get.
+            pull_zone_id: ID of the pull zone.
 
         Returns:
-            Pull zone if one was found, otherwise `None`.
+            Pull zone.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        domain = normalize_domain(domain)
-
-        for pull_zone in self._search_pull_zones(domain):
-            for hostname in pull_zone.Hostnames or []:
-                if hostname.Value and normalize_domain(hostname.Value) == domain:
-                    return pull_zone
-
-        return None
+        return self.get(
+            "pullzone",
+            pull_zone_id,
+            model=PullZone,
+        )
 
     def get_pull_zone_by_name(self, name: str) -> PullZone | None:
         """
@@ -700,11 +624,43 @@ class Bunny:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        for pull_zone in self._search_pull_zones(name):
+        for pull_zone in self._get_pull_zones(name):
             if pull_zone.Name == name:
                 return pull_zone
 
         return None
+
+    def list_pull_zones(self) -> list[PullZone]:
+        """
+        List every pull zone in the bunny.net account.
+
+        Returns:
+            Pull zones.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        return list(self._get_pull_zones())
+
+    def list_storage_zones(self) -> list[StorageZone]:
+        """
+        List every storage zone in the bunny.net account.
+
+        Returns:
+            Storage zones.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        response = self.get(
+            "storagezone",
+            model=StorageZoneList,
+            timeout=30,
+        )
+
+        return response.root
 
     def load_free_certificate(self, hostname: str) -> None:
         """
@@ -830,94 +786,75 @@ class Bunny:
             model=model,
         )
 
-    def redirect_hostname(
+    def set_force_ssl(
         self,
         pull_zone_id: int,
         hostname: str,
-        destination: str,
         *,
-        except_acme_challenges: bool = False,
+        force_ssl: bool,
     ) -> None:
         """
-        Permanently redirect a pull zone hostname's requests to another hostname.
-
-        The redirect is to HTTPS, and keeps the request's path and query string.
+        Set whether a pull zone hostname redirects HTTP requests to HTTPS.
 
         Args:
             pull_zone_id: ID of the pull zone.
-            hostname: Hostname to redirect from.
-            destination: Hostname to redirect to.
-            except_acme_challenges: Don't redirect requests for ACME challenges, so
-                bunny.net can still renew the hostname's certificate.
+            hostname: Hostname.
+            force_ssl: Whether the hostname redirects HTTP requests to HTTPS.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        destination = normalize_domain(destination)
-        hostname = normalize_domain(hostname)
-
-        triggers = [
-            PullZoneEdgeRuleTrigger(
-                PatternMatches=[f"*://{hostname}/*"],
-                PatternMatchingType=0,  # Any
-                Type=0,  # URL
-            ),
-        ]
-
-        if except_acme_challenges:
-            triggers.append(
-                PullZoneEdgeRuleTrigger(
-                    PatternMatches=[f"*://{hostname}/.well-known/acme-challenge/*"],
-                    PatternMatchingType=2,  # None
-                    Type=0,  # URL
-                ),
-            )
-
-        self._add_edge_rule(
+        self.post(
+            "pullzone",
             pull_zone_id,
-            AddPullZoneEdgeRule(
-                # bunny.net replaces {{path}} with the request's path and query string.
-                ActionParameter1=f"https://{destination}" + "{{path}}",
-                ActionParameter2="301",
-                ActionType=1,  # Redirect
-                Description=f"Redirect {hostname} to {destination}",
-                Enabled=True,
-                TriggerMatchingType=1,  # All
-                Triggers=triggers,
+            "setForceSSL",
+            body=SetPullZoneForceSsl(
+                ForceSSL=force_ssl,
+                Hostname=normalize_domain(hostname),
             ),
         )
 
-    def set_content_type(
+    def update_pull_zone(
         self,
         pull_zone_id: int,
-        extension: str,
-        content_type: str,
+        settings: PullZoneSettings,
     ) -> None:
         """
-        Set the content type of a pull zone's files with a filename extension.
-
-        "Not found" responses keep their own content type, so a missing file's 404
-        page is still served as a page.
+        Update a pull zone's settings.
 
         Args:
             pull_zone_id: ID of the pull zone.
-            extension: Filename extension, without a leading dot.
-            content_type: Content type to serve the files with.
+            settings: Settings to give the pull zone.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        self._add_edge_rule(
+        self.post(
+            "pullzone",
             pull_zone_id,
-            AddPullZoneEdgeRule(
-                ActionParameter1="Content-Type",
-                ActionParameter2=content_type,
-                ActionType=5,  # Set Response Header
-                Description=f"Serve .{extension} files as {content_type}",
-                Enabled=True,
-                TriggerMatchingType=1,  # All
-                Triggers=self._extension_triggers(extension),
-            ),
+            body=settings,
+        )
+
+    def update_storage_zone(
+        self,
+        storage_zone_id: int,
+        storage_zone: UpdateStorageZone,
+    ) -> None:
+        """
+        Update a storage zone.
+
+        Args:
+            storage_zone_id: ID of the storage zone.
+            storage_zone: What to change in the storage zone.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.post(
+            "storagezone",
+            storage_zone_id,
+            body=storage_zone,
         )

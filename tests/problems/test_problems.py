@@ -4,6 +4,7 @@ from hutch.printing import COLOR, render
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.problems import (
+    domains_in_different_pull_zones,
     invalid_configuration,
     nameserver_lookup_failed,
     nameservers_not_set,
@@ -16,6 +17,15 @@ from hutch.return_code import ReturnCode
 @mark.parametrize(
     ("exit_code", "problem", "slug"),
     [
+        param(
+            ReturnCode.DOMAINS_IN_DIFFERENT_PULL_ZONES,
+            domains_in_different_pull_zones(
+                "cariad.engineering",
+                "www.cariad.engineering",
+            ),
+            ProblemSlug.DOMAINS_IN_DIFFERENT_PULL_ZONES,
+            id="domains_in_different_pull_zones",
+        ),
         param(
             ReturnCode.INVALID_CONFIGURATION,
             invalid_configuration(
@@ -71,6 +81,13 @@ def test_exit_code_and_slug(
 @mark.parametrize(
     "problem",
     [
+        param(
+            domains_in_different_pull_zones(
+                "cariad.engineering",
+                "www.cariad.engineering",
+            ),
+            id="domains_in_different_pull_zones",
+        ),
         param(
             invalid_configuration(
                 PermissionError(13, "Permission denied", "hutch.json"),

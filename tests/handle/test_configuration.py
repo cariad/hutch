@@ -4,9 +4,14 @@ from pydantic import ValidationError
 from pytest import raises
 
 from hutch.configuration import Configuration
+from hutch.edge_rules import (
+    make_content_type_edge_rule,
+    make_immutable_edge_rules,
+    make_redirect_edge_rule,
+)
 from hutch.exceptions import StepFailed
 from hutch.handle import handle
-from hutch.models import DnsZone, PullZone, StorageZone
+from hutch.models import DnsZone
 from hutch.problem_slug import ProblemSlug
 from hutch.request import Request
 
@@ -19,25 +24,12 @@ def test_handle__configured_content_types(
 ) -> None:
     """Test that `handle` sets configured content types, overriding Hutch's own."""
 
-    mock_bunny.create_pull_zone.return_value = PullZone(
-        Hostnames=[],
-        Id=456,
-        Name="cariadengineering-20261205123456",
-    )
-
-    mock_bunny.create_storage_zone_for_domain.return_value = StorageZone(
-        Id=123,
-        Name="cariad-engineering",
-    )
-
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
         Id=1,
         Nameserver1="kiki.bunny.net",
         Nameserver2="coco.bunny.net",
     )
-
-    mock_bunny.get_pull_zone_by_domain.return_value = None
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
@@ -50,12 +42,26 @@ def test_handle__configured_content_types(
 
     handle(mock_bunny, request_deploy)
 
-    expected = [
-        call(456, "mjs", "text/javascript"),
-        call(456, "webmanifest", "application/json"),
+    expected_edge_rules = [
+        make_redirect_edge_rule(
+            "www.cariad.engineering",
+            "cariad.engineering",
+            except_acme_challenges=True,
+        ),
+        make_redirect_edge_rule(
+            "cariad-engineering-20261205123456.b-cdn.net",
+            "cariad.engineering",
+        ),
+        make_content_type_edge_rule("mjs", "text/javascript"),
+        make_content_type_edge_rule("webmanifest", "application/json"),
+        *make_immutable_edge_rules("css"),
+        *make_immutable_edge_rules("webp"),
+        *make_immutable_edge_rules("woff2"),
     ]
 
-    assert mock_bunny.set_content_type.call_args_list == expected
+    expected = [call(456, edge_rule) for edge_rule in expected_edge_rules]
+
+    assert mock_bunny.add_edge_rule.call_args_list == expected
 
 
 def test_handle__configured_immutable(
@@ -66,25 +72,12 @@ def test_handle__configured_immutable(
 ) -> None:
     """Test that `handle` caches configured immutable files as well as Hutch's own."""
 
-    mock_bunny.create_pull_zone.return_value = PullZone(
-        Hostnames=[],
-        Id=456,
-        Name="cariadengineering-20261205123456",
-    )
-
-    mock_bunny.create_storage_zone_for_domain.return_value = StorageZone(
-        Id=123,
-        Name="cariad-engineering",
-    )
-
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
         Id=1,
         Nameserver1="kiki.bunny.net",
         Nameserver2="coco.bunny.net",
     )
-
-    mock_bunny.get_pull_zone_by_domain.return_value = None
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
@@ -96,14 +89,26 @@ def test_handle__configured_immutable(
 
     handle(mock_bunny, request_deploy)
 
-    expected = [
-        call(456, "css"),
-        call(456, "svg"),
-        call(456, "webp"),
-        call(456, "woff2"),
+    expected_edge_rules = [
+        make_redirect_edge_rule(
+            "www.cariad.engineering",
+            "cariad.engineering",
+            except_acme_challenges=True,
+        ),
+        make_redirect_edge_rule(
+            "cariad-engineering-20261205123456.b-cdn.net",
+            "cariad.engineering",
+        ),
+        make_content_type_edge_rule("webmanifest", "application/manifest+json"),
+        *make_immutable_edge_rules("css"),
+        *make_immutable_edge_rules("svg"),
+        *make_immutable_edge_rules("webp"),
+        *make_immutable_edge_rules("woff2"),
     ]
 
-    assert mock_bunny.cache_for_one_year.call_args_list == expected
+    expected = [call(456, edge_rule) for edge_rule in expected_edge_rules]
+
+    assert mock_bunny.add_edge_rule.call_args_list == expected
 
 
 def test_handle__invalid_configuration(

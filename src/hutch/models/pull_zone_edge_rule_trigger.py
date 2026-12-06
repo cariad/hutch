@@ -8,7 +8,7 @@ class PullZoneEdgeRuleTrigger(BaseModel):
     Referenced from https://bunny.net/docs/api-reference/core/pull-zone/addupdate-edge-rule.
     """
 
-    PatternMatches: list[str]
+    PatternMatches: list[str] | None
     """
     Patterns to match.
 

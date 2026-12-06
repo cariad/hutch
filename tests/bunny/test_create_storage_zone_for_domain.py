@@ -7,7 +7,11 @@ from pytest import raises
 from hutch.bunny import Bunny
 from hutch.exceptions import BunnyError
 from hutch.models import StorageZone
-from tests.responses import expect_add_storage_zone, expect_storage_zone_name_taken
+from tests.responses import (
+    expect_add_storage_zone,
+    expect_storage_zone_name_taken,
+    make_storage_zone,
+)
 
 
 def test_create_storage_zone_for_domain(
@@ -18,19 +22,9 @@ def test_create_storage_zone_for_domain(
 
     expect_add_storage_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     ).with_response(
-        json={
-            "Id": 123,
-            "Name": "cariadengineering-20261205123456",
-        },
-    )
-
-    requests.expect.post(
-        "/storagezone/123",
-        json={
-            "Custom404FilePath": "/404.html",
-        },
+        json=make_storage_zone(123, "cariad-engineering-20261205123456"),
     )
 
     with patch("hutch.bunny.datetime") as mock_datetime:
@@ -38,8 +32,9 @@ def test_create_storage_zone_for_domain(
         storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
 
     expected = StorageZone(
+        Custom404FilePath=None,
         Id=123,
-        Name="cariadengineering-20261205123456",
+        Name="cariad-engineering-20261205123456",
     )
 
     assert storage_zone == expected
@@ -53,27 +48,27 @@ def test_create_storage_zone_for_domain__gives_up(
 
     expect_storage_zone_name_taken(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     )
 
     expect_storage_zone_name_taken(
         requests,
-        "cariadengineering-20261205123457",
+        "cariad-engineering-20261205123457",
     )
 
     expect_storage_zone_name_taken(
         requests,
-        "cariadengineering-20261205123458",
+        "cariad-engineering-20261205123458",
     )
 
     expect_storage_zone_name_taken(
         requests,
-        "cariadengineering-20261205123459",
+        "cariad-engineering-20261205123459",
     )
 
     expect_storage_zone_name_taken(
         requests,
-        "cariadengineering-20261205123500",
+        "cariad-engineering-20261205123500",
     )
 
     with (
@@ -110,24 +105,14 @@ def test_create_storage_zone_for_domain__name_taken(
 
     expect_storage_zone_name_taken(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     )
 
     expect_add_storage_zone(
         requests,
-        "cariadengineering-20261205123457",
+        "cariad-engineering-20261205123457",
     ).with_response(
-        json={
-            "Id": 123,
-            "Name": "cariadengineering-20261205123457",
-        },
-    )
-
-    requests.expect.post(
-        "/storagezone/123",
-        json={
-            "Custom404FilePath": "/404.html",
-        },
+        json=make_storage_zone(123, "cariad-engineering-20261205123457"),
     )
 
     with (
@@ -142,8 +127,9 @@ def test_create_storage_zone_for_domain__name_taken(
         storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
 
     expected = StorageZone(
+        Custom404FilePath=None,
         Id=123,
-        Name="cariadengineering-20261205123457",
+        Name="cariad-engineering-20261205123457",
     )
 
     assert storage_zone == expected
@@ -159,7 +145,7 @@ def test_create_storage_zone_for_domain__raises(
 
     expect_add_storage_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     ).with_response(
         json={
             "ErrorKey": "storagezone.foo",
@@ -188,7 +174,7 @@ def test_create_storage_zone_for_domain__raises_without_json(
 
     expect_add_storage_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     ).with_response(
         status=500,
     )
