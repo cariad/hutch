@@ -1,5 +1,5 @@
 from datetime import datetime
-from unittest.mock import call, patch
+from unittest.mock import Mock, call
 
 from friendrequest import FriendRequest
 from pytest import raises
@@ -12,6 +12,8 @@ from tests.responses import expect_add_pull_zone, expect_pull_zone_page, make_pu
 
 def test_create_pull_zone(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
     pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
@@ -36,12 +38,8 @@ def test_create_pull_zone(
         search="cariad-engineering-20261205123456",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
 
     expected = PullZone.model_validate(
         make_pull_zone(
@@ -59,6 +57,8 @@ def test_create_pull_zone(
 
 def test_create_pull_zone__found_after_retries(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
     pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
@@ -97,12 +97,8 @@ def test_create_pull_zone__found_after_retries(
         search="cariad-engineering-20261205123456",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
 
     expected = PullZone.model_validate(
         make_pull_zone(
@@ -124,6 +120,8 @@ def test_create_pull_zone__found_after_retries(
 
 def test_create_pull_zone__name_taken(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
     pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
@@ -158,16 +156,12 @@ def test_create_pull_zone__name_taken(
         search="cariad-engineering-20261205123457",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.side_effect = [
-            datetime(2026, 12, 5, 12, 34, 56),
-            datetime(2026, 12, 5, 12, 34, 57),
-        ]
+    mock_datetime.now.side_effect = [
+        datetime(2026, 12, 5, 12, 34, 56),
+        datetime(2026, 12, 5, 12, 34, 57),
+    ]
 
-        pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
+    pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
 
     expected = PullZone.model_validate(
         make_pull_zone(
@@ -185,6 +179,8 @@ def test_create_pull_zone__name_taken(
 
 def test_create_pull_zone__not_found(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
     pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
@@ -204,12 +200,9 @@ def test_create_pull_zone__not_found(
             search="cariad-engineering-20261205123456",
         )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-        raises(BunnyError) as ex,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+
+    with raises(BunnyError) as ex:
         bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
 
     expected_message = (

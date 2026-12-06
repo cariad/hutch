@@ -137,6 +137,16 @@ def mock_bunny(
 
 
 @fixture
+def mock_datetime(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock `datetime` for the bunny.net API client to make unique names from."""
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.bunny.connection.datetime", mock)
+
+    return mock
+
+
+@fixture
 def mock_get_nameservers(monkeypatch: MonkeyPatch) -> Mock:
     """A mock nameserver lookup for `handle` to give canned nameservers to."""
 
@@ -177,7 +187,7 @@ def mock_request(monkeypatch: MonkeyPatch) -> Mock:
 
     mock = Mock()
     mock.return_value.status_code = 200
-    monkeypatch.setattr("hutch.bunny.requests.request", mock)
+    monkeypatch.setattr("hutch.bunny.connection.requests.request", mock)
 
     return mock
 
@@ -188,6 +198,23 @@ def mock_resolve(monkeypatch: MonkeyPatch) -> Mock:
 
     mock = Mock()
     monkeypatch.setattr("hutch.domains.resolve", mock)
+
+    return mock
+
+
+@fixture
+def mock_sleep(monkeypatch: MonkeyPatch) -> Mock:
+    """
+    A mock `sleep` for the bunny.net API client to wait with.
+
+    It records every wait the client makes, so no test really sleeps: waits
+    between attempts at a unique name, and waits for bunny.net to know about a
+    new pull zone.
+    """
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.bunny.connection.sleep", mock)
+    monkeypatch.setattr("hutch.bunny.pull_zones.sleep", mock)
 
     return mock
 
@@ -360,7 +387,7 @@ def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
     requests.expect.header("AccessKey", "test-api-key")
     requests.expect.host("api.bunny.net")
 
-    monkeypatch.setattr("hutch.bunny.requests", requests)
+    monkeypatch.setattr("hutch.bunny.connection.requests", requests)
 
     yield requests
 

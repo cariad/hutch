@@ -197,15 +197,15 @@ def test_handle__deploy_drifted(
         call.set_force_ssl(456, "cariad.engineering", force_ssl=True),
         call.set_force_ssl(456, "www.cariad.engineering", force_ssl=False),
         call.delete_edge_rule(456, "guid-11"),
-        call.add_edge_rule(
+        call.update_edge_rule(
             456,
+            "guid-10",
             make_redirect_edge_rule(
                 "www.cariad.engineering",
                 "cariad.engineering",
                 except_acme_challenges=True,
             ),
         ),
-        call.delete_edge_rule(456, "guid-10"),
     ]
 
     assert mock_bunny.method_calls == expected

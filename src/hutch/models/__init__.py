@@ -16,6 +16,7 @@ from .pull_zone_settings import PullZoneSettings
 from .set_pull_zone_force_ssl import SetPullZoneForceSsl
 from .storage_zone import StorageZone
 from .storage_zone_list import StorageZoneList
+from .update_pull_zone_edge_rule import UpdatePullZoneEdgeRule
 from .update_storage_zone import UpdateStorageZone
 
 __all__ = [
@@ -37,5 +38,6 @@ __all__ = [
     "SetPullZoneForceSsl",
     "StorageZone",
     "StorageZoneList",
+    "UpdatePullZoneEdgeRule",
     "UpdateStorageZone",
 ]

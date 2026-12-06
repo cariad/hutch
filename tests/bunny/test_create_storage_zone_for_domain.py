@@ -1,5 +1,5 @@
 from datetime import datetime
-from unittest.mock import call, patch
+from unittest.mock import Mock, call
 
 from friendrequest import FriendRequest
 from pytest import raises
@@ -16,6 +16,7 @@ from tests.responses import (
 
 def test_create_storage_zone_for_domain(
     bunny: Bunny,
+    mock_datetime: Mock,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_storage_zone_for_domain` creates a storage zone."""
@@ -27,9 +28,8 @@ def test_create_storage_zone_for_domain(
         json=make_storage_zone(123, "cariad-engineering-20261205123456"),
     )
 
-    with patch("hutch.bunny.datetime") as mock_datetime:
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
 
     expected = StorageZone(
         Custom404FilePath=None,
@@ -42,6 +42,8 @@ def test_create_storage_zone_for_domain(
 
 def test_create_storage_zone_for_domain__gives_up(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_storage_zone_for_domain` gives up after five names."""
@@ -71,19 +73,15 @@ def test_create_storage_zone_for_domain__gives_up(
         "cariad-engineering-20261205123500",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-        raises(BunnyError) as ex,
-    ):
-        mock_datetime.now.side_effect = [
-            datetime(2026, 12, 5, 12, 34, 56),
-            datetime(2026, 12, 5, 12, 34, 57),
-            datetime(2026, 12, 5, 12, 34, 58),
-            datetime(2026, 12, 5, 12, 34, 59),
-            datetime(2026, 12, 5, 12, 35, 0),
-        ]
+    mock_datetime.now.side_effect = [
+        datetime(2026, 12, 5, 12, 34, 56),
+        datetime(2026, 12, 5, 12, 34, 57),
+        datetime(2026, 12, 5, 12, 34, 58),
+        datetime(2026, 12, 5, 12, 34, 59),
+        datetime(2026, 12, 5, 12, 35, 0),
+    ]
 
+    with raises(BunnyError) as ex:
         bunny.create_storage_zone_for_domain("cariad.engineering")
 
     expected_sleeps = [
@@ -99,6 +97,8 @@ def test_create_storage_zone_for_domain__gives_up(
 
 def test_create_storage_zone_for_domain__name_taken(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_storage_zone_for_domain` tries a new name."""
@@ -115,16 +115,12 @@ def test_create_storage_zone_for_domain__name_taken(
         json=make_storage_zone(123, "cariad-engineering-20261205123457"),
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.side_effect = [
-            datetime(2026, 12, 5, 12, 34, 56),
-            datetime(2026, 12, 5, 12, 34, 57),
-        ]
+    mock_datetime.now.side_effect = [
+        datetime(2026, 12, 5, 12, 34, 56),
+        datetime(2026, 12, 5, 12, 34, 57),
+    ]
 
-        storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
+    storage_zone = bunny.create_storage_zone_for_domain("cariad.engineering")
 
     expected = StorageZone(
         Custom404FilePath=None,
@@ -139,6 +135,7 @@ def test_create_storage_zone_for_domain__name_taken(
 
 def test_create_storage_zone_for_domain__raises(
     bunny: Bunny,
+    mock_datetime: Mock,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_storage_zone_for_domain` raises `BunnyError`."""
@@ -153,11 +150,9 @@ def test_create_storage_zone_for_domain__raises(
         status=400,
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        raises(BunnyError) as ex,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+
+    with raises(BunnyError) as ex:
         bunny.create_storage_zone_for_domain("cariad.engineering")
 
     response = ex.value.response
@@ -168,6 +163,7 @@ def test_create_storage_zone_for_domain__raises(
 
 def test_create_storage_zone_for_domain__raises_without_json(
     bunny: Bunny,
+    mock_datetime: Mock,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_storage_zone_for_domain` raises without a JSON body."""
@@ -179,11 +175,9 @@ def test_create_storage_zone_for_domain__raises_without_json(
         status=500,
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        raises(BunnyError) as ex,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+
+    with raises(BunnyError) as ex:
         bunny.create_storage_zone_for_domain("cariad.engineering")
 
     response = ex.value.response

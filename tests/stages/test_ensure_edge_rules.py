@@ -142,7 +142,7 @@ def test_ensure_edge_rules__deploy_does_more(
     pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `ensure_edge_rules` replaces edge rules that do more than Hutch's own."""
+    """Test that `ensure_edge_rules` updates edge rules that do more than Hutch's own in place."""
 
     changed = [
         *edge_rules[:7],
@@ -164,15 +164,12 @@ def test_ensure_edge_rules__deploy_does_more(
     domain = yellow("cariad.engineering")
     ok = bright_green("OK")
     redirecting_domain = yellow("www.cariad.engineering")
-    removed = bright_green("REMOVED")
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("woff2")
 
     expected_calls = [
-        call.add_edge_rule(456, in_pull_zone),
-        call.add_edge_rule(456, in_browsers),
-        call.delete_edge_rule(456, "guid-8"),
-        call.delete_edge_rule(456, "guid-9"),
+        call.update_edge_rule(456, "guid-8", in_pull_zone),
+        call.update_edge_rule(456, "guid-9", in_browsers),
     ]
 
     expected_err = (
@@ -181,11 +178,77 @@ def test_ensure_edge_rules__deploy_does_more(
         f"Serving {yellow('.webmanifest')} files as {content_type}... {ok}\n"
         f"Making {yellow('.css')} files immutable... {ok}\n"
         f"Making {yellow('.webp')} files immutable... {ok}\n"
-        f"Making {yellow('.woff2')} files immutable... {bright_green('CREATED')}\n"
-        'Removing edge rule "Cache .woff2 files for a year in the pull zone"... '
+        f"Making {yellow('.woff2')} files immutable... {bright_green('UPDATED')}\n"
+    )
+
+    assert captured.err == expected_err
+    assert mock_bunny.method_calls == expected_calls
+
+
+def test_ensure_edge_rules__deploy_fewer_missing(
+    capsys: CaptureFixture[str],
+    edge_rules: list[PullZoneEdgeRule],
+    mock_bunny: Mock,
+    pull_zone: PullZone,
+    website: Website,
+) -> None:
+    """Test that `ensure_edge_rules` replaces one unwanted edge rule in place and removes the other."""
+
+    in_pull_zone, in_browsers = make_immutable_edge_rules("js")
+
+    deployed = pull_zone.model_copy(
+        update={
+            "EdgeRules": [
+                *edge_rules,
+                make_edge_rule(in_pull_zone, "guid-10"),
+                make_edge_rule(in_browsers, "guid-11"),
+            ],
+        },
+    )
+
+    configuration = Configuration(
+        content_types={
+            "mjs": "text/javascript",
+        },
+    )
+
+    ensure_edge_rules(
+        mock_bunny,
+        configuration,
+        website,
+        deployed,
+        deploy=True,
+    )
+
+    captured = capsys.readouterr()
+
+    content_type = yellow("application/manifest+json")
+    domain = yellow("cariad.engineering")
+    ok = bright_green("OK")
+    redirecting_domain = yellow("www.cariad.engineering")
+    removed = bright_green("REMOVED")
+
+    expected_calls = [
+        call.update_edge_rule(
+            456,
+            "guid-10",
+            make_content_type_edge_rule("mjs", "text/javascript"),
+        ),
+        call.delete_edge_rule(456, "guid-11"),
+    ]
+
+    expected_err = (
+        f"Redirecting {redirecting_domain} to {domain}... {ok}\n"
+        f"Redirecting b-cdn.net hostname to {domain}... {ok}\n"
+        f"Serving {yellow('.mjs')} files as {yellow('text/javascript')}... "
+        f"{bright_green('CREATED')}\n"
+        f"Serving {yellow('.webmanifest')} files as {content_type}... {ok}\n"
+        f"Making {yellow('.css')} files immutable... {ok}\n"
+        f"Making {yellow('.webp')} files immutable... {ok}\n"
+        f"Making {yellow('.woff2')} files immutable... {ok}\n"
+        'Removing edge rule "Cache .js files for a year in the pull zone"... '
         f"{removed}\n"
-        'Removing edge rule "Cache .woff2 files for a year in browsers"... '
-        f"{removed}\n"
+        f'Removing edge rule "Cache .js files for a year in browsers"... {removed}\n'
     )
 
     assert captured.err == expected_err
@@ -246,6 +309,66 @@ def test_ensure_edge_rules__deploy_hand_made(
         f"Making {yellow('.webp')} files immutable... {ok}\n"
         f"Making {yellow('.woff2')} files immutable... {ok}\n"
         f'Removing edge rule "guid-10"... {removed}\n'
+    )
+
+    assert captured.err == expected_err
+    assert mock_bunny.method_calls == expected_calls
+
+
+def test_ensure_edge_rules__deploy_more_missing(
+    capsys: CaptureFixture[str],
+    edge_rules: list[PullZoneEdgeRule],
+    mock_bunny: Mock,
+    pull_zone: PullZone,
+    website: Website,
+) -> None:
+    """Test that `ensure_edge_rules` replaces an unwanted edge rule in place and adds the other missing one."""
+
+    deployed = pull_zone.model_copy(
+        update={
+            "EdgeRules": [
+                *edge_rules,
+                make_edge_rule(make_immutable_edge_rules("js")[0], "guid-10"),
+            ],
+        },
+    )
+
+    configuration = Configuration(
+        immutable={
+            "png",
+        },
+    )
+
+    ensure_edge_rules(
+        mock_bunny,
+        configuration,
+        website,
+        deployed,
+        deploy=True,
+    )
+
+    captured = capsys.readouterr()
+
+    content_type = yellow("application/manifest+json")
+    domain = yellow("cariad.engineering")
+    ok = bright_green("OK")
+    redirecting_domain = yellow("www.cariad.engineering")
+
+    expected_calls = [
+        call.update_edge_rule(456, "guid-10", make_immutable_edge_rules("png")[0]),
+        call.add_edge_rule(456, make_immutable_edge_rules("png")[1]),
+    ]
+
+    expected_err = (
+        f"Redirecting {redirecting_domain} to {domain}... {ok}\n"
+        f"Redirecting b-cdn.net hostname to {domain}... {ok}\n"
+        f"Serving {yellow('.webmanifest')} files as {content_type}... {ok}\n"
+        f"Making {yellow('.css')} files immutable... {ok}\n"
+        f"Making {yellow('.png')} files immutable... {bright_green('CREATED')}\n"
+        f"Making {yellow('.webp')} files immutable... {ok}\n"
+        f"Making {yellow('.woff2')} files immutable... {ok}\n"
+        'Removing edge rule "Cache .js files for a year in the pull zone"... '
+        f"{bright_green('REMOVED')}\n"
     )
 
     assert captured.err == expected_err
@@ -411,7 +534,7 @@ def test_ensure_edge_rules__deploy_removed_immutable(
     pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `ensure_edge_rules` removes both edge rules of an extension removed from the configuration, after adding."""
+    """Test that `ensure_edge_rules` replaces both edge rules of an extension removed from the configuration with an added extension's, in place."""
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("js")
 
@@ -448,10 +571,8 @@ def test_ensure_edge_rules__deploy_removed_immutable(
     removed = bright_green("REMOVED")
 
     expected_calls = [
-        call.add_edge_rule(456, make_immutable_edge_rules("png")[0]),
-        call.add_edge_rule(456, make_immutable_edge_rules("png")[1]),
-        call.delete_edge_rule(456, "guid-10"),
-        call.delete_edge_rule(456, "guid-11"),
+        call.update_edge_rule(456, "guid-10", make_immutable_edge_rules("png")[0]),
+        call.update_edge_rule(456, "guid-11", make_immutable_edge_rules("png")[1]),
     ]
 
     expected_err = (
@@ -531,6 +652,49 @@ def test_ensure_edge_rules__deploy_www(
 
     assert captured.err == expected_err
     assert mock_bunny.method_calls == expected_calls
+
+
+def test_ensure_edge_rules__preview_does_more(
+    capsys: CaptureFixture[str],
+    edge_rules: list[PullZoneEdgeRule],
+    mock_bunny: Mock,
+    pull_zone: PullZone,
+    website: Website,
+) -> None:
+    """Test that `ensure_edge_rules` previews updating edge rules that do more than Hutch's own without updating them."""
+
+    changed = [
+        *edge_rules[:7],
+        edge_rules[7].model_copy(update={"ActionParameter3": "extra"}),
+        edge_rules[8].model_copy(update={"ExtraActions": [{"ActionType": 4}]}),
+    ]
+
+    ensure_edge_rules(
+        mock_bunny,
+        Configuration(),
+        website,
+        pull_zone.model_copy(update={"EdgeRules": changed}),
+        deploy=False,
+    )
+
+    captured = capsys.readouterr()
+
+    content_type = yellow("application/manifest+json")
+    domain = yellow("cariad.engineering")
+    ok = bright_green("OK")
+    redirecting_domain = yellow("www.cariad.engineering")
+
+    expected = (
+        f"Redirecting {redirecting_domain} to {domain}... {ok}\n"
+        f"Redirecting b-cdn.net hostname to {domain}... {ok}\n"
+        f"Serving {yellow('.webmanifest')} files as {content_type}... {ok}\n"
+        f"Making {yellow('.css')} files immutable... {ok}\n"
+        f"Making {yellow('.webp')} files immutable... {ok}\n"
+        f"Making {yellow('.woff2')} files immutable... {yellow('WOULD UPDATE')}\n"
+    )
+
+    assert captured.err == expected
+    assert mock_bunny.method_calls == []
 
 
 def test_ensure_edge_rules__preview_new(
