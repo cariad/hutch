@@ -13,14 +13,17 @@ class ReturnCode(IntEnum):
     NO_API_KEY = 4
     """The invocation failed because an API key wasn't found."""
 
-    NO_DNS_ZONE = 5
+    INVALID_CONFIGURATION = 5
+    """The invocation failed because the configuration file couldn't be used."""
+
+    NO_DNS_ZONE = 6
     """The invocation failed because the domain isn't managed by bunny.net."""
 
-    NO_DNS_ZONE_NAMESERVERS = 6
+    NO_DNS_ZONE_NAMESERVERS = 7
     """The invocation failed because bunny.net didn't give the DNS zone's nameservers."""
 
-    NAMESERVER_LOOKUP_FAILED = 7
+    NAMESERVER_LOOKUP_FAILED = 8
     """The invocation failed because the domain's nameservers couldn't be looked up."""
 
-    NAMESERVERS_NOT_SET = 8
+    NAMESERVERS_NOT_SET = 9
     """The invocation failed because the domain doesn't use bunny.net's nameservers."""

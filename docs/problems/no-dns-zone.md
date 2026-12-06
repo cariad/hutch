@@ -2,7 +2,7 @@
 
 ## Problem
 
-`hutch` needs to create DNS records for your domain, but your bunny.net account doesn't have a DNS zone for it.
+Hutch needs to create DNS records for your domain, but your bunny.net account doesn't have a DNS zone for it.
 
 ## Resolution
 
@@ -10,4 +10,4 @@
 
 1. Wait 48 hours for the change to take effect.
 
-1. Run `hutch` again.
+1. Run Hutch again.

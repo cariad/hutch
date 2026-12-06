@@ -14,7 +14,7 @@ def test_explanation() -> None:
     explanation = render(problem.explanation)
 
     expected = (
-        "hutch needs cariad.engineering to use the nameservers coco.bunny.net and "
+        "Hutch needs cariad.engineering to use the nameservers coco.bunny.net and "
         "kiki.bunny.net, but it uses ns1.example.com and ns2.example.com."
     )
 
@@ -33,7 +33,7 @@ def test_explanation__no_nameservers() -> None:
     explanation = render(problem.explanation)
 
     expected = (
-        "hutch needs cariad.engineering to use the nameservers coco.bunny.net and "
+        "Hutch needs cariad.engineering to use the nameservers coco.bunny.net and "
         "kiki.bunny.net, but it doesn't have any."
     )
 
@@ -55,7 +55,7 @@ def test_resolution() -> None:
         "1. At your domain registrar, set cariad.engineering's nameservers to "
         "coco.bunny.net and kiki.bunny.net.\n"
         "2. Wait 48 hours for the change to take effect.\n"
-        "3. Run hutch again."
+        "3. Run Hutch again."
     )
 
     assert resolution == expected

@@ -1,10 +1,13 @@
 from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import Mock
 
 from friendrequest import FriendRequest
+from pydantic import ValidationError
 from pytest import MonkeyPatch, fixture
 
 from hutch.bunny import Bunny
+from hutch.configuration import Configuration
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.request import Request
@@ -18,6 +21,41 @@ def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
     return Bunny(api_key="test-api-key")
+
+
+@fixture
+def configuration_json_error() -> ValidationError:
+    """The validation error raised by loading a configuration that isn't JSON."""
+
+    try:
+        Configuration.model_validate_json("{")
+
+    except ValidationError as ex:
+        return ex
+
+    raise AssertionError("Validation unexpectedly passed")
+
+
+@fixture
+def configuration_path(tmp_path: Path) -> Path:
+    """Path to a configuration file that doesn't exist yet."""
+
+    return tmp_path / "hutch.json"
+
+
+@fixture
+def configuration_validation_error() -> ValidationError:
+    """The validation error raised by loading a configuration with two mistakes."""
+
+    try:
+        Configuration.model_validate_json(
+            '{"content_types": {".mjs": "text/javascript", "ttf": "font"}}',
+        )
+
+    except ValidationError as ex:
+        return ex
+
+    raise AssertionError("Validation unexpectedly passed")
 
 
 @fixture
@@ -43,6 +81,16 @@ def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
 
     mock = Mock()
     monkeypatch.setattr("hutch.cli.handle", mock)
+
+    return mock
+
+
+@fixture
+def mock_load_configuration(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock configuration loader for `handle` that gives the default configuration."""
+
+    mock = Mock(return_value=Configuration())
+    monkeypatch.setattr("hutch.handle.load_configuration", mock)
 
     return mock
 

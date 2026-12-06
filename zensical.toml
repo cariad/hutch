@@ -3,8 +3,11 @@ copyright = "&copy; 2026 Cariad Eccleston"
 
 nav = [
   { "Introduction" = "index.md" },
+  { "Configuration" = "configuration.md" },
+  { "Opinions" = "opinions.md" },
   { "Problems" = [
     "problems/index.md",
+    { "Invalid configuration" = "problems/invalid-configuration.md" },
     { "No DNS zone" = "problems/no-dns-zone.md" },
     { "No DNS zone nameservers" = "problems/no-dns-zone-nameservers.md" },
     { "Nameserver lookup failed" = "problems/nameserver-lookup-failed.md" },
@@ -18,7 +21,7 @@ repo_name = "cariad/hutch"
 repo_url = "https://github.com/cariad/hutch"
 site_author = "Cariad Eccleston"
 site_description = "Website hosting in bunny.net."
-site_name = "hutch documentation"
+site_name = "Hutch documentation"
 site_url = "https://cariad.github.io/hutch/"
 strict = true
 
@@ -48,11 +51,14 @@ full_output = "llms-full.txt"
 [project.plugins.llmstxt.sections]
 Documentation = [
   "index.md",
+  "configuration.md",
+  "opinions.md",
   "contributing.md",
   "development.md",
 ]
 Problems = [
   "problems/index.md",
+  "problems/invalid-configuration.md",
   "problems/no-dns-zone.md",
   "problems/no-dns-zone-nameservers.md",
   "problems/nameserver-lookup-failed.md",
