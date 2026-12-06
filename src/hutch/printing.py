@@ -11,7 +11,9 @@ _VALUE_MARKER = "\x00"
 
 COLOR: Styles = {
     "bad": bright_red,
+    "content_type": yellow,
     "domain": yellow,
+    "extension": yellow,
     "good": bright_green,
 }
 """Styles that colour template values for a terminal."""

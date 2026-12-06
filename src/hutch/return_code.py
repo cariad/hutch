@@ -30,3 +30,6 @@ class ReturnCode(IntEnum):
 
     DOMAINS_IN_DIFFERENT_PULL_ZONES = 10
     """The invocation failed because the website's domains are in different pull zones."""
+
+    NOT_CONFIRMED = 11
+    """The invocation changed nothing because the user didn't confirm the changes."""

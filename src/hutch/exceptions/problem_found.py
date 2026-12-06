@@ -3,26 +3,26 @@ from typing import Any
 from hutch.problem import Problem
 
 
-class StepFailed(Exception):
-    """Raised when a problem prevents a step from completing."""
+class ProblemFound(Exception):
+    """Raised when a problem prevents a website from being deployed."""
 
     def __init__(self, problem: Problem) -> None:
         """
         Initialise the exception.
 
         Args:
-            problem: Problem that prevented the step from completing.
+            problem: Problem that prevents the deployment.
         """
 
         self._problem = problem
-        """Problem that prevented the step from completing."""
+        """Problem that prevents the deployment."""
 
         super().__init__(problem.slug)
 
     def __reduce__(
         self,
     ) -> tuple[
-        type[StepFailed],
+        type[ProblemFound],
         tuple[Problem],
         dict[str, Any],
     ]:
@@ -41,6 +41,6 @@ class StepFailed(Exception):
 
     @property
     def problem(self) -> Problem:
-        """Problem that prevented the step from completing."""
+        """Problem that prevents the deployment."""
 
         return self._problem

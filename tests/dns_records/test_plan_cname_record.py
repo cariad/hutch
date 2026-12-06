@@ -164,6 +164,56 @@ def test_plan_cname_record__letter_case_and_trailing_dot(
     assert plan == expected
 
 
+def test_plan_cname_record__no_target() -> None:
+    """Test that `plan_cname_record` creates the record when there's no target yet."""
+
+    plan = plan_cname_record([], "www", None)
+
+    expected = CnameRecordPlan(
+        create=True,
+        remove=(),
+    )
+
+    assert plan == expected
+
+
+def test_plan_cname_record__no_target__other_names_and_types() -> None:
+    """Test that `plan_cname_record` leaves other names and types of record alone when there's no target yet."""
+
+    records = [
+        make_dns_record(11, "", "example.com"),
+        make_dns_record(12, "www", "v=spf1 -all", record_type=3),
+        make_dns_record(13, "blog", "192.0.2.1", record_type=0),
+    ]
+
+    plan = plan_cname_record(records, "www", None)
+
+    expected = CnameRecordPlan(
+        create=True,
+        remove=(),
+    )
+
+    assert plan == expected
+
+
+def test_plan_cname_record__no_target__records_replaced() -> None:
+    """Test that `plan_cname_record` replaces every A, AAAA and CNAME record with the name when there's no target yet."""
+
+    a = make_dns_record(12, "www", "192.0.2.1", record_type=0)
+    aaaa = make_dns_record(13, "www", "2001:db8::1", record_type=1)
+    cname = make_dns_record(14, "www", "cariad-engineering-20261205123456.b-cdn.net")
+    no_value = make_dns_record(15, "www", None)
+
+    plan = plan_cname_record([no_value, cname, aaaa, a], "www", None)
+
+    expected = CnameRecordPlan(
+        create=True,
+        remove=(a, aaaa, cname, no_value),
+    )
+
+    assert plan == expected
+
+
 def test_plan_cname_record__none_name() -> None:
     """Test that `plan_cname_record` treats a record with no name as the domain's own."""
 

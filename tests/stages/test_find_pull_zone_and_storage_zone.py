@@ -1,9 +1,8 @@
 from unittest.mock import Mock, call
 
-from ansiscape import bright_green
-from pytest import CaptureFixture, raises
+from pytest import raises
 
-from hutch.exceptions import StepFailed
+from hutch.exceptions import ProblemFound
 from hutch.models import PullZone, StorageZone
 from hutch.problem_slug import ProblemSlug
 from hutch.stages import find_pull_zone_and_storage_zone
@@ -12,7 +11,6 @@ from tests.models import make_hostname
 
 
 def test_find_pull_zone_and_storage_zone(
-    capsys: CaptureFixture[str],
     mock_bunny: Mock,
     new_pull_zone: PullZone,
     pull_zone: PullZone,
@@ -29,22 +27,15 @@ def test_find_pull_zone_and_storage_zone(
     mock_bunny.list_storage_zones.return_value = [storage_zone]
 
     actual = find_pull_zone_and_storage_zone(mock_bunny, website)
-    captured = capsys.readouterr()
 
-    expected_calls = [
+    expected = [
         call.list_pull_zones(),
         call.get_pull_zone(456),
         call.list_storage_zones(),
     ]
 
-    expected_err = (
-        f"Finding pull zone... {bright_green('OK')}\n"
-        f"Finding storage zone... {bright_green('OK')}\n"
-    )
-
     assert actual == (pull_zone, storage_zone)
-    assert captured.err == expected_err
-    assert mock_bunny.method_calls == expected_calls
+    assert mock_bunny.method_calls == expected
 
 
 def test_find_pull_zone_and_storage_zone__different_pull_zones(
@@ -69,7 +60,7 @@ def test_find_pull_zone_and_storage_zone__different_pull_zones(
         ),
     ]
 
-    with raises(StepFailed) as ex:
+    with raises(ProblemFound) as ex:
         find_pull_zone_and_storage_zone(mock_bunny, website)
 
     expected = [
@@ -131,28 +122,20 @@ def test_find_pull_zone_and_storage_zone__newest_unfinished_storage_zone(
 
 
 def test_find_pull_zone_and_storage_zone__nothing(
-    capsys: CaptureFixture[str],
     mock_bunny: Mock,
     website: Website,
 ) -> None:
     """Test that `find_pull_zone_and_storage_zone` finds nothing in an empty bunny.net account."""
 
     actual = find_pull_zone_and_storage_zone(mock_bunny, website)
-    captured = capsys.readouterr()
 
-    expected_calls = [
+    expected = [
         call.list_pull_zones(),
         call.list_storage_zones(),
     ]
 
-    expected_err = (
-        f"Finding pull zone... {bright_green('OK')}\n"
-        f"Finding storage zone... {bright_green('OK')}\n"
-    )
-
     assert actual == (None, None)
-    assert captured.err == expected_err
-    assert mock_bunny.method_calls == expected_calls
+    assert mock_bunny.method_calls == expected
 
 
 def test_find_pull_zone_and_storage_zone__origin_not_listed(

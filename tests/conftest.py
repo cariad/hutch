@@ -23,10 +23,9 @@ from hutch.models import (
 from hutch.opinions import make_pull_zone_settings
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
-from hutch.request import Request
+from hutch.resources import Resources
 from hutch.return_code import ReturnCode
 from hutch.types import Styles
-from hutch.verb import Verb
 from hutch.website import Website
 from tests.models import make_dns_record, make_edge_rule, make_hostname
 
@@ -114,6 +113,16 @@ def edge_rules() -> list[PullZoneEdgeRule]:
 
 
 @fixture
+def missing_resources() -> Resources:
+    """The pull zone and storage zone of a website that has neither yet."""
+
+    return Resources(
+        pull_zone=None,
+        storage_zone=None,
+    )
+
+
+@fixture
 def mock_bunny(
     new_pull_zone: PullZone,
     new_storage_zone: StorageZone,
@@ -132,6 +141,26 @@ def mock_bunny(
     mock.get_dns_records.return_value = []
     mock.list_pull_zones.return_value = []
     mock.list_storage_zones.return_value = []
+
+    return mock
+
+
+@fixture
+def mock_bunny_class(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock bunny.net API client class for the CLI to make its client with."""
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.cli.Bunny", mock)
+
+    return mock
+
+
+@fixture
+def mock_confirm(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock confirmation for `handle` to ask, which the user confirms."""
+
+    mock = Mock(return_value=True)
+    monkeypatch.setattr("hutch.handle.confirm", mock)
 
     return mock
 
@@ -172,6 +201,16 @@ def mock_load_config(monkeypatch: MonkeyPatch) -> Mock:
 
     mock = Mock(return_value=Configuration())
     monkeypatch.setattr("hutch.handle.load_config", mock)
+
+    return mock
+
+
+@fixture
+def mock_print_plan(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock `print_plan` for `handle` to print its plan with, which prints nothing."""
+
+    mock = Mock()
+    monkeypatch.setattr("hutch.handle.print_plan", mock)
 
     return mock
 
@@ -304,76 +343,6 @@ def pull_zone_settings() -> PullZoneSettings:
 
 
 @fixture
-def request_deploy() -> Request:
-    """A request to deploy a website."""
-
-    return Request(
-        domain="cariad.engineering",
-        verb=Verb.DEPLOY,
-    )
-
-
-@fixture
-def request_deploy_subdomain() -> Request:
-    """A request to deploy a website at a subdomain."""
-
-    return Request(
-        domain="blog.cariad.engineering",
-        verb=Verb.DEPLOY,
-    )
-
-
-@fixture
-def request_deploy_www() -> Request:
-    """A request to deploy a website at a `www` subdomain."""
-
-    return Request(
-        domain="www.cariad.engineering",
-        verb=Verb.DEPLOY,
-    )
-
-
-@fixture
-def request_deploy_www_subdomain() -> Request:
-    """A request to deploy a website at a `www` subdomain of a subdomain."""
-
-    return Request(
-        domain="www.blog.cariad.engineering",
-        verb=Verb.DEPLOY,
-    )
-
-
-@fixture
-def request_preview() -> Request:
-    """A request to preview a website."""
-
-    return Request(
-        domain="cariad.engineering",
-        verb=Verb.PREVIEW,
-    )
-
-
-@fixture
-def request_preview_subdomain() -> Request:
-    """A request to preview a website at a subdomain."""
-
-    return Request(
-        domain="blog.cariad.engineering",
-        verb=Verb.PREVIEW,
-    )
-
-
-@fixture
-def request_preview_www() -> Request:
-    """A request to preview a website at a `www` subdomain."""
-
-    return Request(
-        domain="www.cariad.engineering",
-        verb=Verb.PREVIEW,
-    )
-
-
-@fixture
 def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
     """
     A `FriendRequest` configured for the bunny.net API.
@@ -392,6 +361,16 @@ def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
     yield requests
 
     requests.assert_all_called()
+
+
+@fixture
+def resources(pull_zone: PullZone, storage_zone: StorageZone) -> Resources:
+    """The pull zone and storage zone of a deployed cariad.engineering."""
+
+    return Resources(
+        pull_zone=pull_zone,
+        storage_zone=storage_zone,
+    )
 
 
 @fixture

@@ -8,12 +8,10 @@ from ansiscape import yellow
 
 from hutch.bunny import Bunny
 from hutch.domains import normalize_domain
-from hutch.exceptions import BunnyError, NoApiKey, StepFailed
+from hutch.exceptions import BunnyError, NoApiKey, ProblemFound
 from hutch.handle import handle
-from hutch.request import Request
+from hutch.reporting import print_problem
 from hutch.return_code import ReturnCode
-from hutch.step import print_fail, print_problem
-from hutch.verb import Verb
 
 
 def main(args: Sequence[str] | None = None) -> ReturnCode:
@@ -32,11 +30,6 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
     if parsed.debug:
         basicConfig(level=DEBUG)
 
-    request = Request(
-        domain=parsed.domain,
-        verb=Verb(parsed.verb),
-    )
-
     try:
         bunny = Bunny()
 
@@ -49,15 +42,13 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
         return ReturnCode.NO_API_KEY
 
     try:
-        return handle(bunny, request)
+        return handle(bunny, parsed.domain)
 
     except BunnyError as ex:
-        print_fail()
         print(str(ex), file=sys.stderr)
         return ReturnCode.UNHANDLED_ERROR
 
-    except StepFailed as ex:
-        print_fail()
+    except ProblemFound as ex:
         print_problem(ex.problem)
         return ex.problem.exit_code
 
@@ -76,14 +67,8 @@ def make_parser() -> ArgumentParser:
     )
 
     parser.add_argument(
-        "verb",
-        choices=[verb.value for verb in Verb],
-        help="action",
-    )
-
-    parser.add_argument(
         "domain",
-        help="website domain",
+        help="domain of the website to deploy",
         type=parse_domain,
     )
 
