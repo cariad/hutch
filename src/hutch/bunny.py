@@ -281,7 +281,9 @@ class Bunny:
             "pullzone",
             pull_zone.Id,
             "addHostname",
-            body=AddPullZoneCustomHostname(Hostname=domain),
+            body=AddPullZoneCustomHostname(
+                Hostname=normalize_domain(domain),
+            ),
         )
 
     def create_storage_zone_for_domain(self, domain: str) -> StorageZone:
