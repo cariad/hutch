@@ -146,11 +146,51 @@ def request_deploy() -> Request:
 
 
 @fixture
+def request_deploy_subdomain() -> Request:
+    """A request to deploy a website at a subdomain."""
+
+    return Request(
+        domain="blog.cariad.engineering",
+        verb=Verb.DEPLOY,
+    )
+
+
+@fixture
+def request_deploy_www() -> Request:
+    """A request to deploy a website at a `www` subdomain."""
+
+    return Request(
+        domain="www.cariad.engineering",
+        verb=Verb.DEPLOY,
+    )
+
+
+@fixture
+def request_deploy_www_subdomain() -> Request:
+    """A request to deploy a website at a `www` subdomain of a subdomain."""
+
+    return Request(
+        domain="www.blog.cariad.engineering",
+        verb=Verb.DEPLOY,
+    )
+
+
+@fixture
 def request_preview() -> Request:
     """A request to preview a website."""
 
     return Request(
         domain="cariad.engineering",
+        verb=Verb.PREVIEW,
+    )
+
+
+@fixture
+def request_preview_subdomain() -> Request:
+    """A request to preview a website at a subdomain."""
+
+    return Request(
+        domain="blog.cariad.engineering",
         verb=Verb.PREVIEW,
     )
 
