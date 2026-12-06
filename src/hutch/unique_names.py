@@ -25,12 +25,15 @@ def _get_stem(domain: str) -> str:
     be removed, because `mysite.com` and `my.site.com` would then share one, and
     can't simply become a hyphen, because `my-site.com` and `my.site.com` would.
 
+    Only shortened stems are 48 characters long, so a shortened stem can't equal an
+    unshortened one, even if the unshortened stem happens to end in a hash.
+
     Args:
         domain: Domain.
 
     Returns:
         The normalised domain, with each of its hyphens doubled, then each of its
-        dots replaced by a hyphen. A stem longer than 48 characters is cut short,
+        dots replaced by a hyphen. A stem of 48 characters or more is cut short,
         then given a hyphen and the start of the domain's SHA-256 hash, so that it's
         48 characters exactly.
     """
@@ -38,7 +41,7 @@ def _get_stem(domain: str) -> str:
     domain = normalize_domain(domain)
     stem = domain.replace("-", "--").replace(".", "-")
 
-    if len(stem) <= _MAX_STEM_LENGTH:
+    if len(stem) < _MAX_STEM_LENGTH:
         return stem
 
     digest = sha256(domain.encode()).hexdigest()[:_HASH_LENGTH]

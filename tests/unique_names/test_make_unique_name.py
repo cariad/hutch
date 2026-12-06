@@ -33,10 +33,16 @@ from hutch.unique_names import is_unique_name, make_unique_name
             id="long unnormalised domain",
         ),
         param(
+            "abcdefghij.abcdefghij.abcdefghij.abcdefghij.abc",
+            datetime(2026, 12, 5, 12, 34, 56),
+            "abcdefghij-abcdefghij-abcdefghij-abcdefghij-abc-20261205123456",
+            id="longest unshortened domain",
+        ),
+        param(
             "abcdefghij.abcdefghij.abcdefghij.abcdefghij.abcd",
             datetime(2026, 12, 5, 12, 34, 56),
-            "abcdefghij-abcdefghij-abcdefghij-abcdefghij-abcd-20261205123456",
-            id="longest unshortened domain",
+            "abcdefghij-abcdefghij-abcdefghij-abcdef-0d2d1879-20261205123456",
+            id="shortest shortened domain",
         ),
         param(
             "cariad.engineering",
@@ -94,6 +100,11 @@ def test_make_unique_name__is_unique_name() -> None:
             "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o.example.com",
             "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o.example.org",
             id="long domains",
+        ),
+        param(
+            "abcdefghij.abcdefghij.abcdefghij.abcdefghij.abcde",
+            "abcdefghij.abcdefghij.abcdefghij.abcdef.0af73ca1",
+            id="shortened and hash-ended domains",
         ),
     ],
 )
