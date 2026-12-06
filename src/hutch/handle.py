@@ -38,7 +38,10 @@ def handle(
 
     deploy = request.verb == Verb.DEPLOY
 
+    www_domain = f"www.{request.domain}"
+
     color_domain = COLOR["domain"](request.domain)
+    color_www_domain = COLOR["domain"](www_domain)
 
     with step(f"Checking {color_domain} has a DNS zone..."):
         dns_zone = bunny.get_dns_zone_by_domain(request.domain)
@@ -91,7 +94,7 @@ def handle(
                 bunny.create_cname_record(dns_zone.Id, "", target)
                 bunny.create_cname_record(dns_zone.Id, "www", target)
 
-        for hostname in (request.domain, f"www.{request.domain}"):
+        for hostname in (request.domain, www_domain):
             with step(
                 f"Adding {COLOR['domain'](hostname)} to pull zone...",
                 ok=None if deploy else "NO (PREVIEW)",
@@ -112,6 +115,29 @@ def handle(
         ):
             if deploy and pull_zone:
                 bunny.enforce_ssl(pull_zone.Id, request.domain)
+
+        with step(
+            f"Redirecting {color_www_domain} to {color_domain}...",
+            ok=None if deploy else "NO (PREVIEW)",
+        ):
+            if deploy and pull_zone:
+                bunny.redirect_hostname(
+                    pull_zone.Id,
+                    www_domain,
+                    request.domain,
+                    except_acme_challenges=True,
+                )
+
+        with step(
+            f"Redirecting b-cdn.net hostname to {color_domain}...",
+            ok=None if deploy else "NO (PREVIEW)",
+        ):
+            if deploy and pull_zone:
+                bunny.redirect_hostname(
+                    pull_zone.Id,
+                    f"{pull_zone.Name}.b-cdn.net",
+                    request.domain,
+                )
 
     logger.info(
         "TODO: Perform '%s' on '%s'.",
