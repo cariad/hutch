@@ -14,10 +14,12 @@ from hutch.models import (
     AddDnsRecord,
     AddPullZone,
     AddPullZoneCustomHostname,
+    AddPullZoneEdgeRule,
     AddStorageZone,
     DnsZone,
     DnsZoneList,
     PullZone,
+    PullZoneEdgeRuleTrigger,
     PullZoneList,
     SetPullZoneForceSsl,
     StorageZone,
@@ -695,4 +697,65 @@ class Bunny:
             *path,
             body=body,
             model=model,
+        )
+
+    def redirect_hostname(
+        self,
+        pull_zone_id: int,
+        hostname: str,
+        destination: str,
+        *,
+        except_acme_challenges: bool = False,
+    ) -> None:
+        """
+        Permanently redirect a pull zone hostname's requests to another hostname.
+
+        The redirect is to HTTPS, and keeps the request's path and query string.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            hostname: Hostname to redirect from.
+            destination: Hostname to redirect to.
+            except_acme_challenges: Don't redirect requests for ACME challenges, so
+                bunny.net can still renew the hostname's certificate.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        destination = normalize_domain(destination)
+        hostname = normalize_domain(hostname)
+
+        triggers = [
+            PullZoneEdgeRuleTrigger(
+                PatternMatches=[f"*://{hostname}/*"],
+                PatternMatchingType=0,  # Any
+                Type=0,  # URL
+            ),
+        ]
+
+        if except_acme_challenges:
+            triggers.append(
+                PullZoneEdgeRuleTrigger(
+                    PatternMatches=[f"*://{hostname}/.well-known/acme-challenge/*"],
+                    PatternMatchingType=2,  # None
+                    Type=0,  # URL
+                ),
+            )
+
+        self.post(
+            "pullzone",
+            pull_zone_id,
+            "edgerules",
+            "addOrUpdate",
+            body=AddPullZoneEdgeRule(
+                # bunny.net replaces {{path}} with the request's path and query string.
+                ActionParameter1=f"https://{destination}" + "{{path}}",
+                ActionParameter2="301",
+                ActionType=1,  # Redirect
+                Description=f"Redirect {hostname} to {destination}",
+                Enabled=True,
+                TriggerMatchingType=1,  # All
+                Triggers=triggers,
+            ),
         )
