@@ -12,6 +12,7 @@ from hutch.edge_rules import (
 from hutch.exceptions import ProblemFound
 from hutch.handle import handle
 from hutch.models import DnsZone
+from hutch.printing import render
 from hutch.problem_slug import ProblemSlug
 
 
@@ -155,5 +156,54 @@ def test_handle__invalid_configuration__unreadable(
     assert captured.err == ""
     assert captured.out == ""
     assert ex.value.problem.slug is ProblemSlug.INVALID_CONFIGURATION
+    assert mock_bunny.method_calls == []
+    assert mock_confirm.call_count == 0
+
+
+def test_handle__maximum_edge_rules(
+    mock_bunny: Mock,
+    mock_confirm: Mock,
+    mock_get_nameservers: Mock,
+    mock_load_config: Mock,
+) -> None:
+    """Test that `handle` adds every edge rule when the configuration needs exactly the most allowed."""
+
+    mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
+        Domain="cariad.engineering",
+        Id=1,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
+    )
+
+    mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
+    mock_load_config.return_value = Configuration(maximum_edge_rules=9)
+
+    handle(mock_bunny, "cariad.engineering")
+
+    assert mock_bunny.add_edge_rule.call_count == 9
+
+
+def test_handle__too_many_edge_rules(
+    capsys: CaptureFixture[str],
+    mock_bunny: Mock,
+    mock_confirm: Mock,
+    mock_load_config: Mock,
+) -> None:
+    """Test that `handle` fails, printing and changing nothing, when the configuration needs too many edge rules."""
+
+    mock_load_config.return_value = Configuration(maximum_edge_rules=8)
+
+    with raises(ProblemFound) as ex:
+        handle(mock_bunny, "cariad.engineering")
+
+    captured = capsys.readouterr()
+    explanation = render(ex.value.problem.explanation)
+
+    expected = "Hutch's configuration needs 9 edge rules, but a pull zone is allowed 8."
+
+    assert captured.err == ""
+    assert captured.out == ""
+    assert explanation == expected
+    assert ex.value.problem.slug is ProblemSlug.TOO_MANY_EDGE_RULES
     assert mock_bunny.method_calls == []
     assert mock_confirm.call_count == 0

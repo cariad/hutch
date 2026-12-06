@@ -21,3 +21,6 @@ class ProblemSlug(StrEnum):
 
     NO_DNS_ZONE_NAMESERVERS = "no-dns-zone-nameservers"
     """bunny.net didn't give the nameservers of the domain's DNS zone."""
+
+    TOO_MANY_EDGE_RULES = "too-many-edge-rules"
+    """The configuration needs more edge rules than a pull zone is allowed."""

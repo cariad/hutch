@@ -9,6 +9,7 @@ nav = [
   { "Problems" = [
     "problems/index.md",
     { "Invalid configuration" = "problems/invalid-configuration.md" },
+    { "Too many edge rules" = "problems/too-many-edge-rules.md" },
     { "No DNS zone" = "problems/no-dns-zone.md" },
     { "No DNS zone nameservers" = "problems/no-dns-zone-nameservers.md" },
     { "Nameserver lookup failed" = "problems/nameserver-lookup-failed.md" },
@@ -62,6 +63,7 @@ Documentation = [
 Problems = [
   "problems/index.md",
   "problems/invalid-configuration.md",
+  "problems/too-many-edge-rules.md",
   "problems/no-dns-zone.md",
   "problems/no-dns-zone-nameservers.md",
   "problems/nameserver-lookup-failed.md",
