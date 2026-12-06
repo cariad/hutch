@@ -59,6 +59,60 @@ def test_get_content_types__overridden() -> None:
     assert content_types == expected
 
 
+def test_get_immutable() -> None:
+    """Test that `get_immutable` gives Hutch's default extensions."""
+
+    configuration = Configuration()
+    extensions = configuration.get_immutable()
+
+    assert extensions == [
+        "css",
+        "webp",
+        "woff2",
+    ]
+
+
+def test_get_immutable__added() -> None:
+    """Test that `get_immutable` adds configured extensions, in order."""
+
+    configuration = Configuration(
+        immutable={
+            "svg",
+            "avif",
+        },
+    )
+
+    extensions = configuration.get_immutable()
+
+    expected = [
+        "avif",
+        "css",
+        "svg",
+        "webp",
+        "woff2",
+    ]
+
+    assert extensions == expected
+
+
+def test_get_immutable__default_added() -> None:
+    """Test that `get_immutable` lists a configured default extension once."""
+
+    configuration = Configuration(
+        immutable={
+            "css",
+        },
+    )
+
+    extensions = configuration.get_immutable()
+
+    assert extensions == [
+        "css",
+        "webp",
+        "woff2",
+    ]
+
+
 def test_load_config(configuration_path: Path) -> None:
     """Test that `load_config` loads content types."""
 
@@ -92,6 +146,54 @@ def test_load_config__extra_key(configuration_path: Path) -> None:
     """Test that `load_config` fails when the file has an unknown key."""
 
     configuration_path.write_text('{"content_type": {}}')
+
+    with raises(ValidationError):
+        load_config(configuration_path)
+
+
+def test_load_config__immutable(configuration_path: Path) -> None:
+    """Test that `load_config` loads the extensions of immutable files."""
+
+    configuration_path.write_text('{"immutable": ["svg", "avif", "svg"]}')
+
+    configuration = load_config(configuration_path)
+
+    expected = Configuration(
+        immutable={
+            "avif",
+            "svg",
+        },
+    )
+
+    assert configuration == expected
+
+
+@mark.parametrize(
+    "extension",
+    [
+        "",
+        "*.css",
+        ".css",
+        "CSS",
+        "tar.gz",
+    ],
+)
+def test_load_config__immutable_invalid_extension(
+    configuration_path: Path,
+    extension: str,
+) -> None:
+    """Test that `load_config` fails when an immutable extension isn't lowercase."""
+
+    configuration_path.write_text(dumps({"immutable": [extension]}))
+
+    with raises(ValidationError):
+        load_config(configuration_path)
+
+
+def test_load_config__immutable_not_list(configuration_path: Path) -> None:
+    """Test that `load_config` fails when the immutable extensions aren't a list."""
+
+    configuration_path.write_text('{"immutable": "css"}')
 
     with raises(ValidationError):
         load_config(configuration_path)
