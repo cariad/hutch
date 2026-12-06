@@ -1,9 +1,10 @@
+from json import dumps
 from pathlib import Path
 
 from pydantic import ValidationError
 from pytest import mark, raises
 
-from hutch.configuration import Configuration, load_configuration
+from hutch.configuration import Configuration, load_config
 
 
 def test_get_content_types() -> None:
@@ -58,14 +59,14 @@ def test_get_content_types__overridden() -> None:
     assert content_types == expected
 
 
-def test_load_configuration(configuration_path: Path) -> None:
-    """Test that `load_configuration` loads content types."""
+def test_load_config(configuration_path: Path) -> None:
+    """Test that `load_config` loads content types."""
 
     configuration_path.write_text(
         '{"content_types": {"mjs": "text/javascript; charset=utf-8"}}',
     )
 
-    configuration = load_configuration(configuration_path)
+    configuration = load_config(configuration_path)
 
     expected = Configuration(
         content_types={
@@ -76,24 +77,24 @@ def test_load_configuration(configuration_path: Path) -> None:
     assert configuration == expected
 
 
-def test_load_configuration__empty_object(configuration_path: Path) -> None:
-    """Test that `load_configuration` gives the default for an empty object."""
+def test_load_config__empty_object(configuration_path: Path) -> None:
+    """Test that `load_config` gives the default for an empty object."""
 
     configuration_path.write_text("{}")
 
-    configuration = load_configuration(configuration_path)
+    configuration = load_config(configuration_path)
     expected = Configuration()
 
     assert configuration == expected
 
 
-def test_load_configuration__extra_key(configuration_path: Path) -> None:
-    """Test that `load_configuration` fails when the file has an unknown key."""
+def test_load_config__extra_key(configuration_path: Path) -> None:
+    """Test that `load_config` fails when the file has an unknown key."""
 
     configuration_path.write_text('{"content_type": {}}')
 
     with raises(ValidationError):
-        load_configuration(configuration_path)
+        load_config(configuration_path)
 
 
 @mark.parametrize(
@@ -106,18 +107,60 @@ def test_load_configuration__extra_key(configuration_path: Path) -> None:
         "font/ttf/extra",
     ],
 )
-def test_load_configuration__invalid_content_type(
+def test_load_config__invalid_content_type(
     configuration_path: Path,
     content_type: str,
 ) -> None:
-    """Test that `load_configuration` fails when a content type isn't type/subtype."""
+    """Test that `load_config` fails when a content type isn't type/subtype."""
 
     configuration_path.write_text(
         f'{{"content_types": {{"ttf": "{content_type}"}}}}',
     )
 
     with raises(ValidationError):
-        load_configuration(configuration_path)
+        load_config(configuration_path)
+
+
+@mark.parametrize(
+    "content_type",
+    [
+        "font/t\x00tf",
+        "font/ttf\r\n; charset=utf-8",
+        "font/ttf; charset=utf-8\n",
+        "font/ttf; charset=utf\x7f-8",
+    ],
+)
+def test_load_config__content_type_control_characters(
+    configuration_path: Path,
+    content_type: str,
+) -> None:
+    """Test that `load_config` fails when a content type has control characters."""
+
+    configuration_path.write_text(dumps({"content_types": {"ttf": content_type}}))
+
+    with raises(ValidationError, match="must not contain control characters"):
+        load_config(configuration_path)
+
+
+@mark.parametrize(
+    "content_type",
+    [
+        "font/ttf;\tcharset=utf-8",
+        "font/ttf\t; charset=utf-8",
+    ],
+)
+def test_load_config__content_type_tabs(
+    configuration_path: Path,
+    content_type: str,
+) -> None:
+    """Test that `load_config` allows tabs around content type parameters."""
+
+    configuration_path.write_text(dumps({"content_types": {"ttf": content_type}}))
+
+    configuration = load_config(configuration_path)
+
+    expected = Configuration(content_types={"ttf": content_type})
+    assert configuration == expected
 
 
 @mark.parametrize(
@@ -130,49 +173,49 @@ def test_load_configuration__invalid_content_type(
         "tar.gz",
     ],
 )
-def test_load_configuration__invalid_extension(
+def test_load_config__invalid_extension(
     configuration_path: Path,
     extension: str,
 ) -> None:
-    """Test that `load_configuration` fails when an extension isn't lowercase."""
+    """Test that `load_config` fails when an extension isn't lowercase."""
 
     configuration_path.write_text(
         f'{{"content_types": {{"{extension}": "font/ttf"}}}}',
     )
 
     with raises(ValidationError):
-        load_configuration(configuration_path)
+        load_config(configuration_path)
 
 
-def test_load_configuration__invalid_json(configuration_path: Path) -> None:
-    """Test that `load_configuration` fails when the file isn't JSON."""
+def test_load_config__invalid_json(configuration_path: Path) -> None:
+    """Test that `load_config` fails when the file isn't JSON."""
 
     configuration_path.write_text("{")
 
     with raises(ValidationError):
-        load_configuration(configuration_path)
+        load_config(configuration_path)
 
 
-def test_load_configuration__missing(configuration_path: Path) -> None:
-    """Test that `load_configuration` gives the default without a file."""
+def test_load_config__missing(configuration_path: Path) -> None:
+    """Test that `load_config` gives the default without a file."""
 
-    configuration = load_configuration(configuration_path)
+    configuration = load_config(configuration_path)
     expected = Configuration()
 
     assert configuration == expected
 
 
-def test_load_configuration__not_utf_8(configuration_path: Path) -> None:
-    """Test that `load_configuration` fails when the file isn't UTF-8."""
+def test_load_config__not_utf_8(configuration_path: Path) -> None:
+    """Test that `load_config` fails when the file isn't UTF-8."""
 
     configuration_path.write_text('{"content_types": {}}', encoding="utf-16")
 
     with raises(ValidationError):
-        load_configuration(configuration_path)
+        load_config(configuration_path)
 
 
-def test_load_configuration__unreadable(tmp_path: Path) -> None:
-    """Test that `load_configuration` fails when the path can't be read as a file."""
+def test_load_config__unreadable(tmp_path: Path) -> None:
+    """Test that `load_config` fails when the path can't be read as a file."""
 
     with raises(IsADirectoryError):
-        load_configuration(tmp_path)
+        load_config(tmp_path)

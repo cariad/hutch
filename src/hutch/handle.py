@@ -5,7 +5,7 @@ from dns.exception import DNSException
 from pydantic import ValidationError
 
 from hutch.bunny import Bunny
-from hutch.configuration import load_configuration
+from hutch.configuration import load_config
 from hutch.domains import get_nameservers, sort_domains
 from hutch.exceptions import StepFailed
 from hutch.models import StorageZone
@@ -49,7 +49,7 @@ def handle(
 
     with step("Reading configuration..."):
         try:
-            configuration = load_configuration()
+            configuration = load_config()
 
         except (OSError, ValidationError) as ex:
             raise StepFailed(invalid_configuration(ex)) from ex

@@ -86,11 +86,11 @@ def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
 
 
 @fixture
-def mock_load_configuration(monkeypatch: MonkeyPatch) -> Mock:
+def mock_load_config(monkeypatch: MonkeyPatch) -> Mock:
     """A mock configuration loader for `handle` that gives the default configuration."""
 
     mock = Mock(return_value=Configuration())
-    monkeypatch.setattr("hutch.handle.load_configuration", mock)
+    monkeypatch.setattr("hutch.handle.load_config", mock)
 
     return mock
 

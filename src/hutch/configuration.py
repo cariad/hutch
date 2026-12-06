@@ -1,5 +1,5 @@
 from pathlib import Path
-from re import fullmatch
+from re import fullmatch, search
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
@@ -16,7 +16,7 @@ DEFAULT_CONTENT_TYPES = {
 
 def _check_content_type(content_type: str) -> str:
     """
-    Check that a content type looks like `type/subtype`.
+    Check that a content type is a valid `type/subtype` header value.
 
     Args:
         content_type: Content type, optionally with parameters such as
@@ -26,8 +26,15 @@ def _check_content_type(content_type: str) -> str:
         Content type.
 
     Raises:
-        PydanticCustomError: The content type doesn't look like `type/subtype`.
+        PydanticCustomError: The content type is invalid.
     """
+
+    # HTTP header values can contain tabs but no other control characters.
+    if search(r"[\x00-\x08\x0a-\x1f\x7f]", content_type):
+        raise PydanticCustomError(
+            "content_type",
+            "Content types must not contain control characters",
+        )
 
     if not fullmatch(r"[^\s/;]+/[^\s/;]+(\s*;.*)?", content_type):
         raise PydanticCustomError(
@@ -93,7 +100,7 @@ class Configuration(BaseModel):
         return dict(sorted(content_types.items()))
 
 
-def load_configuration(path: Path = CONFIGURATION_PATH) -> Configuration:
+def load_config(path: Path = CONFIGURATION_PATH) -> Configuration:
     """
     Load Hutch's configuration from a JSON file.
 
