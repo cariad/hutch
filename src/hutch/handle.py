@@ -80,7 +80,24 @@ def handle(
 
         with step("Creating pull zone...", ok=None if deploy else "NO (PREVIEW)"):
             if deploy and storage_zone:
-                bunny.create_pull_zone(request.domain, storage_zone.Id)
+                pull_zone = bunny.create_pull_zone(request.domain, storage_zone.Id)
+
+        # The CNAME records must exist before the hostnames are added to the pull zone,
+        # so bunny.net can issue the hostnames' certificates.
+        with step("Creating CNAME records...", ok=None if deploy else "NO (PREVIEW)"):
+            if deploy and pull_zone:
+                target = f"{pull_zone.Name}.b-cdn.net"
+
+                bunny.create_cname_record(dns_zone.Id, "", target)
+                bunny.create_cname_record(dns_zone.Id, "www", target)
+
+        for hostname in (request.domain, f"www.{request.domain}"):
+            with step(
+                f"Adding {COLOR['domain'](hostname)} to pull zone...",
+                ok=None if deploy else "NO (PREVIEW)",
+            ):
+                if deploy and pull_zone:
+                    bunny.add_pull_zone_hostname(pull_zone.Id, hostname)
 
     logger.info(
         "TODO: Perform '%s' on '%s'.",

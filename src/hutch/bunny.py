@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey
 from hutch.models import (
+    AddDnsRecord,
     AddPullZone,
     AddPullZoneCustomHostname,
     AddStorageZone,
@@ -104,7 +105,7 @@ class Bunny:
         method: str,
         *path: object,
         model: type[T],
-        json: Mapping[str, object] | None = None,
+        body: BaseModel | None = None,
         params: Mapping[str, str] | None = None,
     ) -> T: ...
 
@@ -114,7 +115,7 @@ class Bunny:
         method: str,
         *path: object,
         model: None = None,
-        json: Mapping[str, object] | None = None,
+        body: BaseModel | None = None,
         params: Mapping[str, str] | None = None,
     ) -> None: ...
 
@@ -123,7 +124,7 @@ class Bunny:
         method: str,
         *path: object,
         model: type[T] | None = None,
-        json: Mapping[str, object] | None = None,
+        body: BaseModel | None = None,
         params: Mapping[str, str] | None = None,
     ) -> T | None:
         """
@@ -134,7 +135,7 @@ class Bunny:
             path: Path to the endpoint.
             model: Pydantic model to fit the response to. If omitted, the
                 response is expected to have no body and is not read.
-            json: JSON-serialisable body.
+            body: Body to send.
             params: Query parameters.
 
         Returns:
@@ -145,6 +146,15 @@ class Bunny:
         """
 
         url = self.make_url(*path)
+
+        json = (
+            body.model_dump(
+                exclude_unset=True,
+                mode="json",
+            )
+            if body
+            else None
+        )
 
         try:
             response = requests.request(
@@ -208,17 +218,76 @@ class Bunny:
 
             page += 1
 
+    def add_pull_zone_hostname(
+        self,
+        pull_zone_id: int,
+        hostname: str,
+    ) -> None:
+        """
+        Add a custom hostname to a pull zone.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            hostname: Hostname to add.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.post(
+            "pullzone",
+            pull_zone_id,
+            "addHostname",
+            body=AddPullZoneCustomHostname(
+                Hostname=normalize_domain(hostname),
+            ),
+        )
+
+    def create_cname_record(
+        self,
+        dns_zone_id: int,
+        name: str,
+        value: str,
+    ) -> None:
+        """
+        Create a CNAME record in a DNS zone.
+
+        Args:
+            dns_zone_id: ID of the DNS zone.
+            name: Record name, relative to the DNS zone's domain. Empty for the
+                domain itself.
+            value: Domain the record points at.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.put(
+            "dnszone",
+            dns_zone_id,
+            "records",
+            body=AddDnsRecord(
+                Accelerated=False,
+                Name=name,
+                Type=2,  # CNAME
+                Value=value,
+            ),
+        )
+
     def create_pull_zone(
         self,
         domain: str,
         storage_zone_id: int,
-    ) -> None:
+    ) -> PullZone:
         """
         Create a pull zone.
 
         Args:
             domain: Domain to create a pull zone for.
             storage_zone_id: ID of the origin storage zone.
+
+        Returns:
+            Pull zone.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
@@ -278,14 +347,7 @@ class Bunny:
             logger.debug("Pull zone %s not found yet; checking again", name)
             sleep(1)
 
-        self.post(
-            "pullzone",
-            pull_zone.Id,
-            "addHostname",
-            body=AddPullZoneCustomHostname(
-                Hostname=normalize_domain(domain),
-            ),
-        )
+        return pull_zone
 
     def create_storage_zone_for_domain(self, domain: str) -> StorageZone:
         """
@@ -510,18 +572,54 @@ class Bunny:
             BunnyError: The bunny.net API failed or did something unexpected.
         """
 
-        json = (
-            body.model_dump(
-                exclude_unset=True,
-                mode="json",
-            )
-            if body
-            else None
-        )
-
         return self._request(
             "POST",
             *path,
-            json=json,
+            body=body,
+            model=model,
+        )
+
+    @overload
+    def put[T: BaseModel](
+        self,
+        *path: object,
+        model: type[T],
+        body: BaseModel | None = None,
+    ) -> T: ...
+
+    @overload
+    def put(
+        self,
+        *path: object,
+        model: None = None,
+        body: BaseModel | None = None,
+    ) -> None: ...
+
+    def put[T: BaseModel](
+        self,
+        *path: object,
+        model: type[T] | None = None,
+        body: BaseModel | None = None,
+    ) -> T | None:
+        """
+        Put to a bunny.net API endpoint.
+
+        Args:
+            path: Path to the endpoint.
+            model: Pydantic model to fit the response to. If omitted, the
+                response is expected to have no body and is not read.
+            body: Body to put.
+
+        Returns:
+            API response, fitted to `model`, or `None` if `model` is omitted.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        return self._request(
+            "PUT",
+            *path,
+            body=body,
             model=model,
         )

@@ -1,3 +1,4 @@
+from .add_dns_record import AddDnsRecord
 from .add_pull_zone import AddPullZone
 from .add_pull_zone_custom_hostname import AddPullZoneCustomHostname
 from .add_storage_zone import AddStorageZone
@@ -11,6 +12,7 @@ from .storage_zone_list import StorageZoneList
 from .update_storage_zone import UpdateStorageZone
 
 __all__ = [
+    "AddDnsRecord",
     "AddPullZone",
     "AddPullZoneCustomHostname",
     "AddStorageZone",

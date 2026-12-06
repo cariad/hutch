@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 from dns.exception import DNSException
 from pytest import mark, raises
@@ -43,6 +43,12 @@ def test_handle__deploy_new_pull_zone(
 ) -> None:
     """Test that `handle` deploys a new storage zone and pull zone for the domain."""
 
+    mock_bunny.create_pull_zone.return_value = PullZone(
+        Hostnames=[],
+        Id=456,
+        Name="cariadengineering-20261205123456",
+    )
+
     mock_bunny.create_storage_zone_for_domain.return_value = StorageZone(
         Id=123,
         Name="cariad-engineering",
@@ -61,10 +67,22 @@ def test_handle__deploy_new_pull_zone(
 
     handle(mock_bunny, request_deploy)
 
-    mock_bunny.create_pull_zone.assert_called_once_with("cariad.engineering", 123)
-    mock_bunny.create_storage_zone_for_domain.assert_called_once_with(
-        "cariad.engineering"
-    )
+    expected = [
+        call.get_dns_zone_by_domain("cariad.engineering"),
+        call.get_pull_zone_by_domain("cariad.engineering"),
+        call.create_storage_zone_for_domain("cariad.engineering"),
+        call.create_pull_zone("cariad.engineering", 123),
+        call.create_cname_record(1, "", "cariadengineering-20261205123456.b-cdn.net"),
+        call.create_cname_record(
+            1,
+            "www",
+            "cariadengineering-20261205123456.b-cdn.net",
+        ),
+        call.add_pull_zone_hostname(456, "cariad.engineering"),
+        call.add_pull_zone_hostname(456, "www.cariad.engineering"),
+    ]
+
+    assert mock_bunny.method_calls == expected
 
 
 def test_handle__existing_pull_zone(
@@ -91,6 +109,8 @@ def test_handle__existing_pull_zone(
 
     handle(mock_bunny, request_deploy)
 
+    mock_bunny.add_pull_zone_hostname.assert_not_called()
+    mock_bunny.create_cname_record.assert_not_called()
     mock_bunny.create_pull_zone.assert_not_called()
     mock_bunny.create_storage_zone_for_domain.assert_not_called()
 
@@ -213,6 +233,8 @@ def test_handle__preview_new_pull_zone(
 
     handle(mock_bunny, request_preview)
 
+    mock_bunny.add_pull_zone_hostname.assert_not_called()
+    mock_bunny.create_cname_record.assert_not_called()
     mock_bunny.create_pull_zone.assert_not_called()
     mock_bunny.create_storage_zone_for_domain.assert_not_called()
 
