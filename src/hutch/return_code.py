@@ -17,7 +17,7 @@ class ReturnCode(IntEnum):
     """The invocation failed because the configuration file couldn't be used."""
 
     NO_DNS_ZONE = 6
-    """The invocation failed because the domain isn't managed by bunny.net."""
+    """The invocation failed because the domain isn't in a bunny.net DNS zone."""
 
     NO_DNS_ZONE_NAMESERVERS = 7
     """The invocation failed because bunny.net didn't give the DNS zone's nameservers."""

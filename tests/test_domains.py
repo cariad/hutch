@@ -5,7 +5,14 @@ from dns.name import from_text
 from dns.resolver import NXDOMAIN, NoAnswer
 from pytest import mark, raises
 
-from hutch.domains import get_nameservers, normalize_domain, sort_domains
+from hutch.domains import (
+    get_nameservers,
+    get_possible_dns_zones,
+    get_record_name,
+    get_redirecting_domain,
+    normalize_domain,
+    sort_domains,
+)
 
 
 def test_get_nameservers(mock_resolve: Mock) -> None:
@@ -53,6 +60,134 @@ def test_get_nameservers__lookup_failed(mock_resolve: Mock) -> None:
 
     with raises(Timeout):
         get_nameservers("cariad.engineering")
+
+
+@mark.parametrize(
+    ("domain", "expected"),
+    [
+        (
+            "blog.cariad.engineering",
+            (
+                "blog.cariad.engineering",
+                "cariad.engineering",
+            ),
+        ),
+        (
+            "Blog.Cariad.Engineering.",
+            (
+                "blog.cariad.engineering",
+                "cariad.engineering",
+            ),
+        ),
+        (
+            "cariad.engineering",
+            ("cariad.engineering",),
+        ),
+        ("engineering", ()),
+        (
+            "www.blog.cariad.engineering",
+            (
+                "www.blog.cariad.engineering",
+                "blog.cariad.engineering",
+                "cariad.engineering",
+            ),
+        ),
+    ],
+)
+def test_get_possible_dns_zones(
+    domain: str,
+    expected: tuple[str, ...],
+) -> None:
+    """Test that `get_possible_dns_zones` returns closest first."""
+
+    dns_zones = get_possible_dns_zones(domain)
+
+    assert dns_zones == expected
+
+
+@mark.parametrize(
+    ("domain", "dns_zone", "expected"),
+    [
+        ("blog.cariad.engineering", "cariad.engineering", "blog"),
+        ("blog.cariad.engineering", "Cariad.Engineering.", "blog"),
+        ("Blog.Cariad.Engineering.", "cariad.engineering", "blog"),
+        ("cariad.engineering", "cariad.engineering", ""),
+        ("Cariad.Engineering.", "cariad.engineering", ""),
+        ("www.blog.cariad.engineering", "cariad.engineering", "www.blog"),
+        ("www.cariad.engineering", "cariad.engineering", "www"),
+    ],
+)
+def test_get_record_name(domain: str, dns_zone: str, expected: str) -> None:
+    """Test that `get_record_name` gives a domain's name relative to its DNS zone."""
+
+    record_name = get_record_name(domain, dns_zone)
+
+    assert record_name == expected
+
+
+@mark.parametrize(
+    ("domain", "dns_zone"),
+    [
+        ("cariad.engineering", "blog.cariad.engineering"),
+        ("cariad.engineering", "example.com"),
+        ("notcariad.engineering", "cariad.engineering"),
+    ],
+)
+def test_get_record_name__not_in_dns_zone(domain: str, dns_zone: str) -> None:
+    """Test that `get_record_name` raises when the domain isn't in the DNS zone."""
+
+    with raises(ValueError, match="isn't in the DNS zone"):
+        get_record_name(domain, dns_zone)
+
+
+@mark.parametrize(
+    ("domain", "dns_zone", "expected"),
+    [
+        (
+            "blog.cariad.engineering",
+            "blog.cariad.engineering",
+            "www.blog.cariad.engineering",
+        ),
+        (
+            "blog.cariad.engineering",
+            "cariad.engineering",
+            "www.blog.cariad.engineering",
+        ),
+        ("cariad.engineering", "cariad.engineering", "www.cariad.engineering"),
+        (
+            "www.blog.cariad.engineering",
+            "cariad.engineering",
+            "blog.cariad.engineering",
+        ),
+        ("www.cariad.engineering", "cariad.engineering", "cariad.engineering"),
+        # The DNS zone's own domain gets a partner, even if it starts with "www".
+        (
+            "www.cariad.engineering",
+            "www.cariad.engineering",
+            "www.www.cariad.engineering",
+        ),
+        ("WWW.Cariad.Engineering.", "cariad.engineering", "cariad.engineering"),
+        # Only a whole "www" label counts.
+        (
+            "wwwblog.cariad.engineering",
+            "cariad.engineering",
+            "www.wwwblog.cariad.engineering",
+        ),
+    ],
+)
+def test_get_redirecting_domain(domain: str, dns_zone: str, expected: str) -> None:
+    """Test that `get_redirecting_domain` adds or removes a leading `www`."""
+
+    redirecting_domain = get_redirecting_domain(domain, dns_zone)
+
+    assert redirecting_domain == expected
+
+
+def test_get_redirecting_domain__not_in_dns_zone() -> None:
+    """Test that `get_redirecting_domain` raises when the domain isn't in the DNS zone."""
+
+    with raises(ValueError, match="isn't in the DNS zone"):
+        get_redirecting_domain("blog.example.com", "cariad.engineering")
 
 
 @mark.parametrize(

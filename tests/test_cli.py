@@ -1,10 +1,11 @@
+from argparse import ArgumentTypeError
 from importlib.metadata import version
 from unittest.mock import Mock
 
 from ansiscape import yellow
-from pytest import CaptureFixture, MonkeyPatch, raises
+from pytest import CaptureFixture, MonkeyPatch, mark, raises
 
-from hutch.cli import main
+from hutch.cli import main, parse_domain
 from hutch.exceptions import StepFailed
 from hutch.problem import Problem
 from hutch.return_code import ReturnCode
@@ -87,3 +88,49 @@ def test_step_failed_returns_problem_exit_code(
     return_code = main(args)
 
     assert return_code == ReturnCode.NO_DNS_ZONE
+
+
+@mark.parametrize(
+    "domain",
+    [
+        "",
+        ".",
+        ".cariad.engineering",
+        "blog..cariad.engineering",
+    ],
+)
+def test_parse_domain__empty_label(domain: str) -> None:
+    """Test that `parse_domain` rejects a domain name with an empty label."""
+
+    with raises(ArgumentTypeError, match="isn't a domain name"):
+        parse_domain(domain)
+
+
+@mark.parametrize(
+    "domain",
+    [
+        "blog.cariad.engineering",
+        "cariad.engineering",
+        "Cariad.Engineering.",
+    ],
+)
+def test_parse_domain__valid(domain: str) -> None:
+    """Test that `parse_domain` gives a valid domain name back as given."""
+
+    parsed = parse_domain(domain)
+
+    assert parsed == domain
+
+
+def test_empty_label_fails(capsys: CaptureFixture[str]) -> None:
+    """Test that a domain name with an empty label fails with a usage error."""
+
+    with raises(SystemExit) as exit_info:
+        main(["preview", ".cariad.engineering"])
+
+    captured = capsys.readouterr()
+
+    expected = "argument domain: '.cariad.engineering' isn't a domain name"
+
+    assert exit_info.value.code == 2
+    assert expected in captured.err

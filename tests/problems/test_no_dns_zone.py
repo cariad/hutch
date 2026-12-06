@@ -9,7 +9,7 @@ def test_explanation() -> None:
 
     expected = (
         "Hutch needs to create DNS records for cariad.engineering, but your "
-        "bunny.net account doesn't have a DNS zone for it."
+        "bunny.net account doesn't have a DNS zone for it or any domain above it."
     )
 
     assert render(problem.explanation) == expected
@@ -21,8 +21,8 @@ def test_resolution() -> None:
     problem = no_dns_zone("cariad.engineering")
 
     expected = (
-        "1. Follow bunny.net's DNS quickstart to create a DNS zone for "
-        "cariad.engineering: https://bunny.net/docs/dns/quickstart\n"
+        "1. Follow bunny.net's DNS quickstart to create a DNS zone for the domain "
+        "you registered: https://bunny.net/docs/dns/quickstart\n"
         "2. Wait 48 hours for the change to take effect.\n"
         "3. Run Hutch again."
     )

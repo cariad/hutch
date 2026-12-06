@@ -1,5 +1,5 @@
 import sys
-from argparse import ArgumentParser
+from argparse import ArgumentParser, ArgumentTypeError
 from collections.abc import Sequence
 from importlib.metadata import version
 from logging import DEBUG, basicConfig
@@ -7,6 +7,7 @@ from logging import DEBUG, basicConfig
 from ansiscape import yellow
 
 from hutch.bunny import Bunny
+from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey, StepFailed
 from hutch.handle import handle
 from hutch.request import Request
@@ -83,6 +84,7 @@ def make_parser() -> ArgumentParser:
     parser.add_argument(
         "domain",
         help="website domain",
+        type=parse_domain,
     )
 
     parser.add_argument(
@@ -99,3 +101,24 @@ def make_parser() -> ArgumentParser:
     )
 
     return parser
+
+
+def parse_domain(value: str) -> str:
+    """
+    Parse a domain name from the command line.
+
+    Args:
+        value: Domain name.
+
+    Returns:
+        Domain name, as given.
+
+    Raises:
+        ArgumentTypeError: The domain name is empty or has an empty label, such
+            as `.example.com` or `blog..example.com`.
+    """
+
+    if "" in normalize_domain(value).split("."):
+        raise ArgumentTypeError(f"{value!r} isn't a domain name")
+
+    return value

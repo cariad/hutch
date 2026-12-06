@@ -33,3 +33,14 @@ Hutch doesn't set content types for `.otf` or `.ttf` fonts, because your website
 Every current browser supports [WOFF2](https://caniuse.com/woff2), and WOFF2 fonts are compressed, so they're smaller and faster to download than OpenType or TrueType fonts.
 
 If you need to serve OpenType or TrueType fonts anyway, [set their content types](configuration.md#fonts).
+
+## Domains
+
+Every website has two domains: the one you deploy, and a `www` partner that redirects to it.
+
+| You deploy              | Redirects to it from    |
+| -                       | -                       |
+| `example.com`           | `www.example.com`       |
+| `www.example.com`       | `example.com`           |
+| `blog.example.com`      | `www.blog.example.com`  |
+| `www.blog.example.com`  | `blog.example.com`      |
