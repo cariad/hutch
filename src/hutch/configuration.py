@@ -36,7 +36,10 @@ def _check_content_type(content_type: str) -> str:
             "Content types must not contain control characters",
         )
 
-    if not fullmatch(r"[^\s/;]+/[^\s/;]+(\s*;.*)?", content_type):
+    # Types and subtypes are HTTP tokens (RFC 9110, section 5.6.2).
+    token = r"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
+
+    if not fullmatch(rf"{token}/{token}([ \t]*;.*)?", content_type):
         raise PydanticCustomError(
             "content_type",
             "Content types must look like type/subtype, such as font/ttf",

@@ -101,9 +101,11 @@ def test_load_config__extra_key(configuration_path: Path) -> None:
     "content_type",
     [
         "",
+        "f@nt/ttf",
         "font",
         "font /ttf",
         "font/",
+        "font/(ttf)",
         "font/ttf/extra",
     ],
 )
