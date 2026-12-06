@@ -7,7 +7,7 @@ def test_cache_for_one_year(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `cache_for_one_year` caches all but 404 responses in both caches."""
+    """Test that `cache_for_one_year` caches responses in both caches."""
 
     triggers = [
         {
@@ -19,9 +19,11 @@ def test_cache_for_one_year(
         },
         {
             "PatternMatches": [
-                "404",
+                "200",
+                "206",
+                "304",
             ],
-            "PatternMatchingType": 2,
+            "PatternMatchingType": 0,
             "Type": 8,
         },
     ]

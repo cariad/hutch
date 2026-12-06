@@ -277,6 +277,37 @@ class Bunny:
 
             page += 1
 
+    @staticmethod
+    def _successful_extension_triggers(
+        extension: str,
+    ) -> list[PullZoneEdgeRuleTrigger]:
+        """
+        Make edge rule triggers that match successful responses for an extension.
+
+        The triggers match files with the filename extension. A response is
+        successful when its status code is 200 (OK), 206 (Partial Content), or 304
+        (Not Modified).
+
+        Args:
+            extension: Filename extension, without a leading dot.
+
+        Returns:
+            Triggers, for an edge rule that needs all of them to match.
+        """
+
+        return [
+            PullZoneEdgeRuleTrigger(
+                PatternMatches=[extension],
+                PatternMatchingType=0,  # Any
+                Type=3,  # URL Extension
+            ),
+            PullZoneEdgeRuleTrigger(
+                PatternMatches=["200", "206", "304"],
+                PatternMatchingType=0,  # Any
+                Type=8,  # Status Code
+            ),
+        ]
+
     def add_pull_zone_hostname(
         self,
         pull_zone_id: int,
@@ -311,8 +342,10 @@ class Bunny:
         Cache a pull zone's files with a filename extension for a year.
 
         The files are cached for a year both in the pull zone and in browsers, and
-        browsers are told that the files never change. "Not found" responses keep the
-        pull zone's own cache times, so a missing file can still be added later.
+        browsers are told that the files never change. Only successful responses are
+        cached for a year. Errors and "not found" responses keep the pull zone's own
+        cache times, so a missing file can still be added later, and browsers don't
+        keep a failure.
 
         Args:
             pull_zone_id: ID of the pull zone.
@@ -331,7 +364,7 @@ class Bunny:
                 Description=f"Cache .{extension} files for a year in the pull zone",
                 Enabled=True,
                 TriggerMatchingType=1,  # All
-                Triggers=self._extension_triggers(extension),
+                Triggers=self._successful_extension_triggers(extension),
             ),
         )
 
@@ -344,7 +377,7 @@ class Bunny:
                 Description=f"Cache .{extension} files for a year in browsers",
                 Enabled=True,
                 TriggerMatchingType=1,  # All
-                Triggers=self._extension_triggers(extension),
+                Triggers=self._successful_extension_triggers(extension),
             ),
         )
 

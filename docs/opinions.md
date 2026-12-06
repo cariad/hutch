@@ -8,7 +8,7 @@ By default, Hutch has bunny.net cache your files for five minutes, and has brows
 
 Hutch treats `.css`, `.webp`, and `.woff2` files as immutable, and caches them for a year, both at bunny.net and in browsers, so your pages load faster. Browsers are told that these files never change, so they don't check for a new copy, even when you reload a page. When you change one of these files, you must give it a new filename, otherwise visitors will keep getting the old one.
 
-Responses for missing files aren't cached, so a file that's missing now can still be added later.
+Responses for missing files and errors aren't cached, so a file that's missing now can still be added later, and visitors don't keep a failure.
 
 You can make more files immutable in your [configuration](configuration.md#caching).
 
