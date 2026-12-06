@@ -4,6 +4,21 @@ Hutch reads its configuration from `hutch.json` in the directory you run it in.
 
 The file is optional. Without it, Hutch uses its defaults, which are explained in [Opinions](opinions.md).
 
+## Caching
+
+`immutable` lists the filename extensions of files that never change, which are cached for a year.
+
+```json
+{
+  "immutable": [
+    "avif",
+    "svg"
+  ]
+}
+```
+
+These extensions are added to Hutch's [defaults](opinions.md#caching).
+
 ## Content types
 
 `content_types` sets the content type of files by their filename extension.

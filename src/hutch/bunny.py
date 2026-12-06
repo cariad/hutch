@@ -28,6 +28,9 @@ from hutch.models import (
 
 logger = logging.getLogger(__name__)
 
+ONE_YEAR = 31_536_000
+"""One year (365 days), in seconds."""
+
 
 class Bunny:
     """bunny.net API client."""
@@ -125,6 +128,31 @@ class Bunny:
             )
 
             sleep(1)
+
+    @staticmethod
+    def _extension_triggers(extension: str) -> list[PullZoneEdgeRuleTrigger]:
+        """
+        Make edge rule triggers that match files with a filename extension.
+
+        Args:
+            extension: Filename extension, without a leading dot.
+
+        Returns:
+            Triggers, for an edge rule that needs all of them to match.
+        """
+
+        return [
+            PullZoneEdgeRuleTrigger(
+                PatternMatches=[extension],
+                PatternMatchingType=0,  # Any
+                Type=3,  # URL Extension
+            ),
+            PullZoneEdgeRuleTrigger(
+                PatternMatches=["404"],
+                PatternMatchingType=2,  # None
+                Type=8,  # Status Code
+            ),
+        ]
 
     @overload
     def _request[T: BaseModel](
@@ -271,6 +299,52 @@ class Bunny:
             "addHostname",
             body=AddPullZoneCustomHostname(
                 Hostname=normalize_domain(hostname),
+            ),
+        )
+
+    def cache_for_one_year(
+        self,
+        pull_zone_id: int,
+        extension: str,
+    ) -> None:
+        """
+        Cache a pull zone's files with a filename extension for a year.
+
+        The files are cached for a year both in the pull zone and in browsers, and
+        browsers are told that the files never change. "Not found" responses keep the
+        pull zone's own cache times, so a missing file can still be added later.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            extension: Filename extension, without a leading dot.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self._add_edge_rule(
+            pull_zone_id,
+            AddPullZoneEdgeRule(
+                ActionParameter1=str(ONE_YEAR),
+                ActionParameter2=None,
+                ActionType=3,  # Override Cache Time
+                Description=f"Cache .{extension} files for a year in the pull zone",
+                Enabled=True,
+                TriggerMatchingType=1,  # All
+                Triggers=self._extension_triggers(extension),
+            ),
+        )
+
+        self._add_edge_rule(
+            pull_zone_id,
+            AddPullZoneEdgeRule(
+                ActionParameter1="Cache-Control",
+                ActionParameter2=f"public, max-age={ONE_YEAR}, immutable",
+                ActionType=5,  # Set Response Header
+                Description=f"Cache .{extension} files for a year in browsers",
+                Enabled=True,
+                TriggerMatchingType=1,  # All
+                Triggers=self._extension_triggers(extension),
             ),
         )
 
@@ -811,17 +885,6 @@ class Bunny:
                 Description=f"Serve .{extension} files as {content_type}",
                 Enabled=True,
                 TriggerMatchingType=1,  # All
-                Triggers=[
-                    PullZoneEdgeRuleTrigger(
-                        PatternMatches=[extension],
-                        PatternMatchingType=0,  # Any
-                        Type=3,  # URL Extension
-                    ),
-                    PullZoneEdgeRuleTrigger(
-                        PatternMatches=["404"],
-                        PatternMatchingType=2,  # None
-                        Type=8,  # Status Code
-                    ),
-                ],
+                Triggers=self._extension_triggers(extension),
             ),
         )

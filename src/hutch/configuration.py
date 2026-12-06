@@ -13,6 +13,17 @@ DEFAULT_CONTENT_TYPES = {
 }
 """Content types that Hutch serves files with by default, by filename extension."""
 
+DEFAULT_IMMUTABLE = {
+    "css",
+    "webp",
+    "woff2",
+}
+"""
+Filename extensions of files that Hutch treats as immutable by default.
+
+Immutable files are cached for a year.
+"""
+
 
 def _check_content_type(content_type: str) -> str:
     """
@@ -90,6 +101,13 @@ class Configuration(BaseModel):
     These are in addition to `DEFAULT_CONTENT_TYPES`, and win over them.
     """
 
+    immutable: set[Extension] = Field(default_factory=set)
+    """
+    Filename extensions of immutable files, which are cached for a year.
+
+    These are in addition to `DEFAULT_IMMUTABLE`.
+    """
+
     def get_content_types(self) -> dict[str, str]:
         """
         Get the content types to serve files with, by filename extension.
@@ -101,6 +119,16 @@ class Configuration(BaseModel):
 
         content_types = DEFAULT_CONTENT_TYPES | self.content_types
         return dict(sorted(content_types.items()))
+
+    def get_immutable(self) -> list[str]:
+        """
+        Get the filename extensions of immutable files, which are cached for a year.
+
+        Returns:
+            Hutch's default extensions and this configuration's, in order.
+        """
+
+        return sorted(DEFAULT_IMMUTABLE | self.immutable)
 
 
 def load_config(path: Path = CONFIGURATION_PATH) -> Configuration:

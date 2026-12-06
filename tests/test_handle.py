@@ -86,6 +86,54 @@ def test_handle__configured_content_types(
     assert mock_bunny.set_content_type.call_args_list == expected
 
 
+def test_handle__configured_immutable(
+    mock_bunny: Mock,
+    mock_get_nameservers: Mock,
+    mock_load_config: Mock,
+    request_deploy: Request,
+) -> None:
+    """Test that `handle` caches configured immutable files as well as Hutch's own."""
+
+    mock_bunny.create_pull_zone.return_value = PullZone(
+        Hostnames=[],
+        Id=456,
+        Name="cariadengineering-20261205123456",
+    )
+
+    mock_bunny.create_storage_zone_for_domain.return_value = StorageZone(
+        Id=123,
+        Name="cariad-engineering",
+    )
+
+    mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
+        Domain="cariad.engineering",
+        Id=1,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
+    )
+
+    mock_bunny.get_pull_zone_by_domain.return_value = None
+
+    mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
+
+    mock_load_config.return_value = Configuration(
+        immutable={
+            "svg",
+        },
+    )
+
+    handle(mock_bunny, request_deploy)
+
+    expected = [
+        call(456, "css"),
+        call(456, "svg"),
+        call(456, "webp"),
+        call(456, "woff2"),
+    ]
+
+    assert mock_bunny.cache_for_one_year.call_args_list == expected
+
+
 def test_handle__deploy_new_pull_zone(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
@@ -146,6 +194,9 @@ def test_handle__deploy_new_pull_zone(
             "cariad.engineering",
         ),
         call.set_content_type(456, "webmanifest", "application/manifest+json"),
+        call.cache_for_one_year(456, "css"),
+        call.cache_for_one_year(456, "webp"),
+        call.cache_for_one_year(456, "woff2"),
     ]
 
     assert mock_bunny.method_calls == expected
@@ -177,6 +228,7 @@ def test_handle__existing_pull_zone(
     handle(mock_bunny, request_deploy)
 
     mock_bunny.add_pull_zone_hostname.assert_not_called()
+    mock_bunny.cache_for_one_year.assert_not_called()
     mock_bunny.create_cname_record.assert_not_called()
     mock_bunny.create_pull_zone.assert_not_called()
     mock_bunny.create_storage_zone_for_domain.assert_not_called()
@@ -346,6 +398,7 @@ def test_handle__preview_new_pull_zone(
     handle(mock_bunny, request_preview)
 
     mock_bunny.add_pull_zone_hostname.assert_not_called()
+    mock_bunny.cache_for_one_year.assert_not_called()
     mock_bunny.create_cname_record.assert_not_called()
     mock_bunny.create_pull_zone.assert_not_called()
     mock_bunny.create_storage_zone_for_domain.assert_not_called()

@@ -158,6 +158,14 @@ def handle(
                 if deploy and pull_zone:
                     bunny.set_content_type(pull_zone.Id, extension, content_type)
 
+        for extension in configuration.get_immutable():
+            with step(
+                f"Making {yellow(f'.{extension}')} files immutable...",
+                ok=None if deploy else "NO (PREVIEW)",
+            ):
+                if deploy and pull_zone:
+                    bunny.cache_for_one_year(pull_zone.Id, extension)
+
     logger.info(
         "TODO: Perform '%s' on '%s'.",
         request.verb,
