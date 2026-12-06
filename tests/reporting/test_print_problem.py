@@ -2,7 +2,7 @@ from ansiscape import blue, single_underline, yellow
 from pytest import CaptureFixture
 
 from hutch.problem import Problem
-from hutch.step import print_problem
+from hutch.reporting import print_problem
 
 
 def test_print_problem(

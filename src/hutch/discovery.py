@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from hutch.exceptions import StepFailed
+from hutch.exceptions import ProblemFound
 from hutch.hostnames import find_hostname, has_custom_hostname
 from hutch.models import PullZone, StorageZone
 from hutch.problems import domains_in_different_pull_zones
@@ -28,7 +28,7 @@ def choose_pull_zone(
         Pull zone, or `None` if the website doesn't have one yet.
 
     Raises:
-        StepFailed: The website's domains are hostnames of different pull zones.
+        ProblemFound: The website's domains are hostnames of different pull zones.
     """
 
     serving = [
@@ -38,7 +38,7 @@ def choose_pull_zone(
     ]
 
     if len(serving) > 1:
-        raise StepFailed(
+        raise ProblemFound(
             domains_in_different_pull_zones(
                 website.domain,
                 website.redirecting_domain,

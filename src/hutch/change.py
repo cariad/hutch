@@ -2,13 +2,13 @@ from enum import StrEnum
 
 
 class Change(StrEnum):
-    """A kind of change that a step makes to a website."""
+    """A kind of change that a deployment makes to a website."""
 
     CREATE = "create"
-    """The step creates something that doesn't exist."""
+    """The change creates something that doesn't exist."""
 
     REMOVE = "remove"
-    """The step removes something that isn't wanted."""
+    """The change removes something that isn't wanted."""
 
     UPDATE = "update"
-    """The step updates something that exists but isn't right."""
+    """The change updates something that exists but isn't right."""

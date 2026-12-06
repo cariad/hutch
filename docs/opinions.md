@@ -56,7 +56,7 @@ Every website has two domains: the one you deploy, and a `www` partner that redi
 To switch your website to its other domain, deploy that one:
 
 ```bash
-hutch deploy www.example.com
+hutch www.example.com
 ```
 
 Hutch turns the redirect around, and leaves everything else as it is. Your website keeps its storage zone and pull zone, so the pull zone keeps the name it was created with.

@@ -29,7 +29,7 @@ class CnameRecordPlan:
 def plan_cname_record(
     records: Sequence[DnsRecord],
     name: str,
-    target: str,
+    target: str | None,
 ) -> CnameRecordPlan:
     """
     Plan the changes that leave a name with only the CNAME record Hutch wants.
@@ -42,14 +42,15 @@ def plan_cname_record(
         records: Every record in the DNS zone.
         name: Record name, relative to the DNS zone's domain. Empty for the
             domain itself.
-        target: Domain the CNAME record points at.
+        target: Domain the CNAME record points at. `None` if it isn't known yet,
+            in which case no record is the one Hutch wants.
 
     Returns:
         Plan.
     """
 
     name = normalize_domain(name)
-    target = normalize_domain(target)
+    target = None if target is None else normalize_domain(target)
 
     found = False
     remove: list[DnsRecord] = []
@@ -62,7 +63,8 @@ def plan_cname_record(
             continue
 
         wanted = (
-            record.Type == CNAME
+            target is not None
+            and record.Type == CNAME
             and not record.Accelerated
             and not record.Disabled
             and normalize_domain(record.Value or "") == target

@@ -1,7 +1,7 @@
 from pytest import mark, param, raises
 
 from hutch.discovery import choose_pull_zone
-from hutch.exceptions import StepFailed
+from hutch.exceptions import ProblemFound
 from hutch.models import PullZone
 from hutch.problem_slug import ProblemSlug
 from hutch.website import Website
@@ -77,7 +77,7 @@ def test_choose_pull_zone__different_pull_zones(
         },
     )
 
-    with raises(StepFailed) as ex:
+    with raises(ProblemFound) as ex:
         choose_pull_zone([apex, www], website)
 
     assert ex.value.problem.slug is ProblemSlug.DOMAINS_IN_DIFFERENT_PULL_ZONES

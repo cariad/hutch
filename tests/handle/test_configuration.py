@@ -1,7 +1,7 @@
 from unittest.mock import Mock, call
 
 from pydantic import ValidationError
-from pytest import raises
+from pytest import CaptureFixture, raises
 
 from hutch.configuration import Configuration
 from hutch.edge_rules import (
@@ -9,18 +9,17 @@ from hutch.edge_rules import (
     make_immutable_edge_rules,
     make_redirect_edge_rule,
 )
-from hutch.exceptions import StepFailed
+from hutch.exceptions import ProblemFound
 from hutch.handle import handle
 from hutch.models import DnsZone
 from hutch.problem_slug import ProblemSlug
-from hutch.request import Request
 
 
 def test_handle__configured_content_types(
     mock_bunny: Mock,
+    mock_confirm: Mock,
     mock_get_nameservers: Mock,
     mock_load_config: Mock,
-    request_deploy: Request,
 ) -> None:
     """Test that `handle` sets configured content types, overriding Hutch's own."""
 
@@ -40,7 +39,7 @@ def test_handle__configured_content_types(
         },
     )
 
-    handle(mock_bunny, request_deploy)
+    handle(mock_bunny, "cariad.engineering")
 
     expected_edge_rules = [
         make_redirect_edge_rule(
@@ -66,9 +65,9 @@ def test_handle__configured_content_types(
 
 def test_handle__configured_immutable(
     mock_bunny: Mock,
+    mock_confirm: Mock,
     mock_get_nameservers: Mock,
     mock_load_config: Mock,
-    request_deploy: Request,
 ) -> None:
     """Test that `handle` caches configured immutable files as well as Hutch's own."""
 
@@ -87,7 +86,7 @@ def test_handle__configured_immutable(
         },
     )
 
-    handle(mock_bunny, request_deploy)
+    handle(mock_bunny, "cariad.engineering")
 
     expected_edge_rules = [
         make_redirect_edge_rule(
@@ -112,28 +111,35 @@ def test_handle__configured_immutable(
 
 
 def test_handle__invalid_configuration(
+    capsys: CaptureFixture[str],
     configuration_validation_error: ValidationError,
     mock_bunny: Mock,
+    mock_confirm: Mock,
     mock_load_config: Mock,
-    request_preview: Request,
 ) -> None:
-    """Test that `handle` fails first when the configuration is invalid."""
+    """Test that `handle` fails first, printing nothing, when the configuration is invalid."""
 
     mock_load_config.side_effect = configuration_validation_error
 
-    with raises(StepFailed) as ex:
-        handle(mock_bunny, request_preview)
+    with raises(ProblemFound) as ex:
+        handle(mock_bunny, "cariad.engineering")
 
+    captured = capsys.readouterr()
+
+    assert captured.err == ""
+    assert captured.out == ""
     assert ex.value.problem.slug is ProblemSlug.INVALID_CONFIGURATION
-    mock_bunny.get_dns_zone_by_domain.assert_not_called()
+    assert mock_bunny.method_calls == []
+    assert mock_confirm.call_count == 0
 
 
 def test_handle__invalid_configuration__unreadable(
+    capsys: CaptureFixture[str],
     mock_bunny: Mock,
+    mock_confirm: Mock,
     mock_load_config: Mock,
-    request_preview: Request,
 ) -> None:
-    """Test that `handle` fails when the configuration file can't be read."""
+    """Test that `handle` fails, printing nothing, when the configuration file can't be read."""
 
     mock_load_config.side_effect = PermissionError(
         13,
@@ -141,7 +147,13 @@ def test_handle__invalid_configuration__unreadable(
         "hutch.json",
     )
 
-    with raises(StepFailed) as ex:
-        handle(mock_bunny, request_preview)
+    with raises(ProblemFound) as ex:
+        handle(mock_bunny, "cariad.engineering")
 
+    captured = capsys.readouterr()
+
+    assert captured.err == ""
+    assert captured.out == ""
     assert ex.value.problem.slug is ProblemSlug.INVALID_CONFIGURATION
+    assert mock_bunny.method_calls == []
+    assert mock_confirm.call_count == 0

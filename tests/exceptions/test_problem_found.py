@@ -1,23 +1,23 @@
 from pickle import dumps, loads
 
-from hutch.exceptions import StepFailed
+from hutch.exceptions import ProblemFound
 from hutch.printing import render
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 
 
 def test_message(problem: Problem) -> None:
-    """Test that `StepFailed` names the problem."""
+    """Test that `ProblemFound` names the problem."""
 
-    error = StepFailed(problem)
+    error = ProblemFound(problem)
 
     assert str(error) == "no-dns-zone"
 
 
 def test_pickle(problem: Problem) -> None:
-    """Test that `StepFailed` survives pickling."""
+    """Test that `ProblemFound` survives pickling."""
 
-    error = StepFailed(problem)
+    error = ProblemFound(problem)
     unpickled = loads(dumps(error))
 
     explanation = render(unpickled.problem.explanation)
@@ -31,8 +31,8 @@ def test_pickle(problem: Problem) -> None:
 
 
 def test_problem_is_public(problem: Problem) -> None:
-    """Test that `StepFailed` exposes its problem."""
+    """Test that `ProblemFound` exposes its problem."""
 
-    error = StepFailed(problem)
+    error = ProblemFound(problem)
 
     assert error.problem is problem
