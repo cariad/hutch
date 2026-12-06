@@ -83,5 +83,5 @@ class AddPullZoneEdgeRule(BaseModel):
     - 2 = None
     """
 
-    Triggers: list[PullZoneEdgeRuleTrigger]
+    Triggers: list[PullZoneEdgeRuleTrigger] | None
     """Triggers."""

@@ -1,6 +1,3 @@
-import logging
-
-from ansiscape import yellow
 from dns.exception import DNSException
 from pydantic import ValidationError
 
@@ -9,13 +6,12 @@ from hutch.configuration import load_config
 from hutch.domains import (
     get_nameservers,
     get_possible_dns_zones,
-    get_record_name,
     get_redirecting_domain,
     normalize_domain,
     sort_domains,
 )
 from hutch.exceptions import StepFailed
-from hutch.models import DnsZone, StorageZone
+from hutch.models import DnsZone
 from hutch.printing import COLOR
 from hutch.problems import (
     invalid_configuration,
@@ -26,10 +22,17 @@ from hutch.problems import (
 )
 from hutch.request import Request
 from hutch.return_code import ReturnCode
+from hutch.stages import (
+    ensure_dns_records,
+    ensure_edge_rules,
+    ensure_hostnames,
+    ensure_pull_zone,
+    ensure_storage_zone,
+    find_pull_zone_and_storage_zone,
+)
 from hutch.step import step
 from hutch.verb import Verb
-
-logger = logging.getLogger(__name__)
+from hutch.website import Website
 
 
 def _get_closest_dns_zone(bunny: Bunny, domain: str) -> tuple[str, DnsZone]:
@@ -73,10 +76,6 @@ def handle(
     """
 
     deploy = request.verb == Verb.DEPLOY
-
-    # Steps that change something don't when previewing.
-    change_ok = None if deploy else "NO (PREVIEW)"
-
     domain = normalize_domain(request.domain)
     color_domain = COLOR["domain"](domain)
 
@@ -94,9 +93,6 @@ def handle(
             raise StepFailed(no_dns_zone_nameservers(dns_zone_domain))
 
     color_dns_zone_domain = COLOR["domain"](dns_zone_domain)
-
-    redirecting_domain = get_redirecting_domain(domain, dns_zone_domain)
-    color_redirecting_domain = COLOR["domain"](redirecting_domain)
 
     with step(f"Checking {color_dns_zone_domain}'s nameservers..."):
         try:
@@ -117,95 +113,50 @@ def handle(
 
             raise StepFailed(problem)
 
-    with step("Checking pull zone..."):
-        pull_zone = bunny.get_pull_zone_by_domain(domain)
+    website = Website(
+        dns_zone_domain=dns_zone_domain,
+        dns_zone_id=dns_zone.Id,
+        domain=domain,
+        redirecting_domain=get_redirecting_domain(domain, dns_zone_domain),
+    )
 
-    if pull_zone is None:
-        storage_zone: StorageZone | None = None
+    pull_zone, storage_zone = find_pull_zone_and_storage_zone(bunny, website)
 
-        with step("Creating storage zone...", ok=change_ok):
-            if deploy:
-                storage_zone = bunny.create_storage_zone_for_domain(domain)
+    storage_zone = ensure_storage_zone(
+        bunny,
+        website,
+        storage_zone,
+        deploy=deploy,
+    )
 
-        with step("Creating pull zone...", ok=change_ok):
-            if deploy and storage_zone:
-                pull_zone = bunny.create_pull_zone(domain, storage_zone.Id)
+    pull_zone = ensure_pull_zone(
+        bunny,
+        website,
+        pull_zone,
+        storage_zone,
+        deploy=deploy,
+    )
 
-        # The CNAME records must exist before the hostnames are added to the pull zone,
-        # so bunny.net can issue the hostnames' certificates.
-        with step("Creating CNAME records...", ok=change_ok):
-            if deploy and pull_zone:
-                target = f"{pull_zone.Name}.b-cdn.net"
+    ensure_dns_records(
+        bunny,
+        website,
+        pull_zone,
+        deploy=deploy,
+    )
 
-                for hostname in (domain, redirecting_domain):
-                    name = get_record_name(hostname, dns_zone_domain)
-                    bunny.create_cname_record(dns_zone.Id, name, target)
+    ensure_hostnames(
+        bunny,
+        website,
+        pull_zone,
+        deploy=deploy,
+    )
 
-        for hostname in (domain, redirecting_domain):
-            with step(
-                f"Adding {COLOR['domain'](hostname)} to pull zone...",
-                ok=change_ok,
-            ):
-                if deploy and pull_zone:
-                    bunny.add_pull_zone_hostname(pull_zone.Id, hostname)
-
-            with step(
-                f"Requesting certificate for {COLOR['domain'](hostname)}...",
-                ok=change_ok,
-            ):
-                if deploy and pull_zone:
-                    bunny.load_free_certificate(hostname)
-
-        with step(
-            f"Enforcing HTTPS on {color_domain}...",
-            ok=change_ok,
-        ):
-            if deploy and pull_zone:
-                bunny.enforce_ssl(pull_zone.Id, domain)
-
-        with step(
-            f"Redirecting {color_redirecting_domain} to {color_domain}...",
-            ok=change_ok,
-        ):
-            if deploy and pull_zone:
-                bunny.redirect_hostname(
-                    pull_zone.Id,
-                    redirecting_domain,
-                    domain,
-                    except_acme_challenges=True,
-                )
-
-        with step(
-            f"Redirecting b-cdn.net hostname to {color_domain}...",
-            ok=change_ok,
-        ):
-            if deploy and pull_zone:
-                bunny.redirect_hostname(
-                    pull_zone.Id,
-                    f"{pull_zone.Name}.b-cdn.net",
-                    domain,
-                )
-
-        for extension, content_type in configuration.get_content_types().items():
-            with step(
-                f"Serving {yellow(f'.{extension}')} files as {yellow(content_type)}...",
-                ok=change_ok,
-            ):
-                if deploy and pull_zone:
-                    bunny.set_content_type(pull_zone.Id, extension, content_type)
-
-        for extension in configuration.get_immutable():
-            with step(
-                f"Making {yellow(f'.{extension}')} files immutable...",
-                ok=change_ok,
-            ):
-                if deploy and pull_zone:
-                    bunny.cache_for_one_year(pull_zone.Id, extension)
-
-    logger.info(
-        "TODO: Perform '%s' on '%s'.",
-        request.verb,
-        request.domain,
+    ensure_edge_rules(
+        bunny,
+        configuration,
+        website,
+        pull_zone,
+        deploy=deploy,
     )
 
     return ReturnCode.SUCCESS

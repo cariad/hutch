@@ -3,6 +3,7 @@ copyright = "&copy; 2026 Cariad Eccleston"
 
 nav = [
   { "Introduction" = "index.md" },
+  { "Deploying" = "deploying.md" },
   { "Configuration" = "configuration.md" },
   { "Opinions" = "opinions.md" },
   { "Problems" = [
@@ -12,6 +13,7 @@ nav = [
     { "No DNS zone nameservers" = "problems/no-dns-zone-nameservers.md" },
     { "Nameserver lookup failed" = "problems/nameserver-lookup-failed.md" },
     { "Nameservers not set" = "problems/nameservers-not-set.md" },
+    { "Domains in different pull zones" = "problems/domains-in-different-pull-zones.md" },
   ] },
   { "Contributing" = "contributing.md" },
   { "Development setup" = "development.md" },
@@ -51,6 +53,7 @@ full_output = "llms-full.txt"
 [project.plugins.llmstxt.sections]
 Documentation = [
   "index.md",
+  "deploying.md",
   "configuration.md",
   "opinions.md",
   "contributing.md",
@@ -63,6 +66,7 @@ Problems = [
   "problems/no-dns-zone-nameservers.md",
   "problems/nameserver-lookup-failed.md",
   "problems/nameservers-not-set.md",
+  "problems/domains-in-different-pull-zones.md",
 ]
 
 [project.plugins.minify]

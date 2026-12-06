@@ -4,6 +4,9 @@ from enum import StrEnum
 class ProblemSlug(StrEnum):
     """Slug of a problem's documentation page."""
 
+    DOMAINS_IN_DIFFERENT_PULL_ZONES = "domains-in-different-pull-zones"
+    """The website's two domains are hostnames of different pull zones."""
+
     INVALID_CONFIGURATION = "invalid-configuration"
     """The configuration file couldn't be read, or doesn't describe a configuration."""
 

@@ -1,23 +1,27 @@
 from datetime import datetime
-from unittest.mock import call, patch
+from unittest.mock import Mock, call
 
 from friendrequest import FriendRequest
 from pytest import raises
 
 from hutch.bunny import Bunny
 from hutch.exceptions import BunnyError
+from hutch.models import PullZone, PullZoneSettings
 from tests.responses import expect_add_pull_zone, expect_pull_zone_page, make_pull_zone
 
 
 def test_create_pull_zone(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
+    pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_pull_zone` creates a pull zone."""
 
     expect_add_pull_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     )
 
     expect_pull_zone_page(
@@ -25,50 +29,58 @@ def test_create_pull_zone(
         1,
         [
             make_pull_zone(
-                hostname="cariadengineering-20261205123456.b-cdn.net",
+                hostname="cariad-engineering-20261205123456.b-cdn.net",
                 hostname_id=10,
-                name="cariadengineering-20261205123456",
+                name="cariad-engineering-20261205123456",
                 pull_zone_id=456,
             ),
         ],
-        search="cariadengineering-20261205123456",
+        search="cariad-engineering-20261205123456",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        pull_zone = bunny.create_pull_zone("cariad.engineering", 123)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
+
+    expected = PullZone.model_validate(
+        make_pull_zone(
+            hostname="cariad-engineering-20261205123456.b-cdn.net",
+            hostname_id=10,
+            name="cariad-engineering-20261205123456",
+            pull_zone_id=456,
+        ),
+    )
+
+    assert pull_zone == expected
 
     mock_sleep.assert_not_called()
-    assert pull_zone.Id == 456
-    assert pull_zone.Name == "cariadengineering-20261205123456"
 
 
 def test_create_pull_zone__found_after_retries(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
+    pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_pull_zone` keeps looking for the new pull zone."""
 
     expect_add_pull_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     )
 
     expect_pull_zone_page(
         requests,
         1,
         [],
-        search="cariadengineering-20261205123456",
+        search="cariad-engineering-20261205123456",
     )
 
     expect_pull_zone_page(
         requests,
         1,
         [],
-        search="cariadengineering-20261205123456",
+        search="cariad-engineering-20261205123456",
     )
 
     expect_pull_zone_page(
@@ -76,21 +88,26 @@ def test_create_pull_zone__found_after_retries(
         1,
         [
             make_pull_zone(
-                hostname="cariadengineering-20261205123456.b-cdn.net",
+                hostname="cariad-engineering-20261205123456.b-cdn.net",
                 hostname_id=10,
-                name="cariadengineering-20261205123456",
+                name="cariad-engineering-20261205123456",
                 pull_zone_id=456,
             ),
         ],
-        search="cariadengineering-20261205123456",
+        search="cariad-engineering-20261205123456",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        pull_zone = bunny.create_pull_zone("cariad.engineering", 123)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+    pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
+
+    expected = PullZone.model_validate(
+        make_pull_zone(
+            hostname="cariad-engineering-20261205123456.b-cdn.net",
+            hostname_id=10,
+            name="cariad-engineering-20261205123456",
+            pull_zone_id=456,
+        ),
+    )
 
     expected_sleeps = [
         call(1),
@@ -98,19 +115,21 @@ def test_create_pull_zone__found_after_retries(
     ]
 
     assert mock_sleep.call_args_list == expected_sleeps
-    assert pull_zone.Id == 456
-    assert pull_zone.Name == "cariadengineering-20261205123456"
+    assert pull_zone == expected
 
 
 def test_create_pull_zone__name_taken(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
+    pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_pull_zone` tries a new name."""
 
     expect_add_pull_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     ).with_response(
         json={
             "ErrorKey": "pullzone.name_taken",
@@ -120,7 +139,7 @@ def test_create_pull_zone__name_taken(
 
     expect_add_pull_zone(
         requests,
-        "cariadengineering-20261205123457",
+        "cariad-engineering-20261205123457",
     )
 
     expect_pull_zone_page(
@@ -128,40 +147,48 @@ def test_create_pull_zone__name_taken(
         1,
         [
             make_pull_zone(
-                hostname="cariadengineering-20261205123457.b-cdn.net",
+                hostname="cariad-engineering-20261205123457.b-cdn.net",
                 hostname_id=10,
-                name="cariadengineering-20261205123457",
+                name="cariad-engineering-20261205123457",
                 pull_zone_id=456,
             ),
         ],
-        search="cariadengineering-20261205123457",
+        search="cariad-engineering-20261205123457",
     )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-    ):
-        mock_datetime.now.side_effect = [
-            datetime(2026, 12, 5, 12, 34, 56),
-            datetime(2026, 12, 5, 12, 34, 57),
-        ]
+    mock_datetime.now.side_effect = [
+        datetime(2026, 12, 5, 12, 34, 56),
+        datetime(2026, 12, 5, 12, 34, 57),
+    ]
 
-        pull_zone = bunny.create_pull_zone("cariad.engineering", 123)
+    pull_zone = bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
+
+    expected = PullZone.model_validate(
+        make_pull_zone(
+            hostname="cariad-engineering-20261205123457.b-cdn.net",
+            hostname_id=10,
+            name="cariad-engineering-20261205123457",
+            pull_zone_id=456,
+        ),
+    )
+
+    assert pull_zone == expected
 
     mock_sleep.assert_called_once_with(1)
-    assert pull_zone.Id == 456
-    assert pull_zone.Name == "cariadengineering-20261205123457"
 
 
 def test_create_pull_zone__not_found(
     bunny: Bunny,
+    mock_datetime: Mock,
+    mock_sleep: Mock,
+    pull_zone_settings: PullZoneSettings,
     requests: FriendRequest,
 ) -> None:
     """Test that `create_pull_zone` raises if it can't find the new pull zone."""
 
     expect_add_pull_zone(
         requests,
-        "cariadengineering-20261205123456",
+        "cariad-engineering-20261205123456",
     )
 
     # The first check, then 30 retries.
@@ -170,19 +197,16 @@ def test_create_pull_zone__not_found(
             requests,
             1,
             [],
-            search="cariadengineering-20261205123456",
+            search="cariad-engineering-20261205123456",
         )
 
-    with (
-        patch("hutch.bunny.datetime") as mock_datetime,
-        patch("hutch.bunny.sleep") as mock_sleep,
-        raises(BunnyError) as ex,
-    ):
-        mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        bunny.create_pull_zone("cariad.engineering", 123)
+    mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
+
+    with raises(BunnyError) as ex:
+        bunny.create_pull_zone("cariad.engineering", pull_zone_settings)
 
     expected_message = (
-        "Created pull zone cariadengineering-20261205123456, but bunny.net still "
+        "Created pull zone cariad-engineering-20261205123456, but bunny.net still "
         "didn't know about it after 30 seconds. This is probably a temporary "
         "bunny.net issue, so please try again later."
     )

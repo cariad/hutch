@@ -27,3 +27,6 @@ class ReturnCode(IntEnum):
 
     NAMESERVERS_NOT_SET = 9
     """The invocation failed because the domain doesn't use bunny.net's nameservers."""
+
+    DOMAINS_IN_DIFFERENT_PULL_ZONES = 10
+    """The invocation failed because the website's domains are in different pull zones."""

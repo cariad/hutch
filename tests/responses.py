@@ -24,23 +24,8 @@ def expect_add_pull_zone(
     return requests.expect.post(
         "/pullzone",
         json={
-            "CacheControlMaxAgeOverride": 300,
-            "CacheControlPublicMaxAgeOverride": 0,
-            "CacheErrorResponses": False,
-            "EnableGeoZoneAF": True,
-            "EnableGeoZoneASIA": True,
-            "EnableGeoZoneEU": True,
-            "EnableGeoZoneSA": True,
-            "EnableGeoZoneUS": True,
+            **make_pull_zone_settings(),
             "Name": name,
-            "OriginType": 2,
-            "RoutingFilters": ["all"],
-            "StorageZoneId": 123,
-            "TlsSecurityLevel": 2,
-            "Type": 0,
-            "UseBackgroundUpdate": True,
-            "UseStaleWhileOffline": True,
-            "UseStaleWhileUpdating": True,
         },
     )
 
@@ -125,7 +110,7 @@ def expect_pull_zone_page(
     page: int,
     items: list[dict[str, Any]] | None,
     has_more_items: bool = False,
-    search: str = "cariad.engineering",
+    search: str | None = "cariad.engineering",
 ) -> None:
     """
     Expect a request for a page of pull zones.
@@ -135,15 +120,19 @@ def expect_pull_zone_page(
         page: Expected page number.
         items: Pull zones to respond with.
         has_more_items: Whether to respond that more pages follow.
-        search: Expected search term.
+        search: Expected search term, or `None` to expect no search.
     """
+
+    params = {
+        "page": str(page),
+    }
+
+    if search is not None:
+        params["search"] = search
 
     requests.expect.get(
         "/pullzone",
-        params={
-            "page": str(page),
-            "search": search,
-        },
+        params=params,
     ).with_response(
         json={
             "CurrentPage": page,
@@ -171,6 +160,33 @@ def expect_storage_zone_name_taken(
         },
         status=400,
     )
+
+
+def make_dns_record(
+    dns_record_id: int,
+    name: str | None,
+    value: str | None,
+) -> dict[str, Any]:
+    """
+    Make an enabled, unaccelerated CNAME record as the bunny.net API describes it.
+
+    Args:
+        dns_record_id: DNS record ID.
+        name: Record name, relative to the DNS zone's domain.
+        value: Record value.
+
+    Returns:
+        DNS record.
+    """
+
+    return {
+        "Accelerated": False,
+        "Disabled": False,
+        "Id": dns_record_id,
+        "Name": name,
+        "Type": 2,
+        "Value": value,
+    }
 
 
 def make_dns_zone(
@@ -207,6 +223,10 @@ def make_pull_zone(
     """
     Make a pull zone with one hostname as the bunny.net API describes it.
 
+    The pull zone has Hutch's settings and storage zone 123 as its origin, and no
+    edge rules. Its hostname is a custom one, without a certificate, that doesn't
+    redirect HTTP requests to HTTPS.
+
     Args:
         hostname: Hostname.
         hostname_id: Hostname ID.
@@ -218,14 +238,47 @@ def make_pull_zone(
     """
 
     return {
+        **make_pull_zone_settings(),
+        "EdgeRules": [],
         "Hostnames": [
             {
+                "ForceSSL": False,
+                "HasCertificate": False,
                 "Id": hostname_id,
+                "IsSystemHostname": False,
                 "Value": hostname,
             },
         ],
         "Id": pull_zone_id,
         "Name": name,
+    }
+
+
+def make_pull_zone_settings() -> dict[str, Any]:
+    """
+    Make Hutch's pull zone settings as the bunny.net API describes them.
+
+    Returns:
+        Pull zone settings, with storage zone 123 as the origin.
+    """
+
+    return {
+        "CacheControlMaxAgeOverride": 300,
+        "CacheControlPublicMaxAgeOverride": 0,
+        "CacheErrorResponses": False,
+        "EnableGeoZoneAF": True,
+        "EnableGeoZoneASIA": True,
+        "EnableGeoZoneEU": True,
+        "EnableGeoZoneSA": True,
+        "EnableGeoZoneUS": True,
+        "OriginType": 2,
+        "RoutingFilters": ["all"],
+        "StorageZoneId": 123,
+        "TlsSecurityLevel": 2,
+        "Type": 0,
+        "UseBackgroundUpdate": True,
+        "UseStaleWhileOffline": True,
+        "UseStaleWhileUpdating": True,
     }
 
 
@@ -251,3 +304,27 @@ def make_response(
     response.url = "https://api.bunny.net/foo"
 
     return response
+
+
+def make_storage_zone(
+    storage_zone_id: int,
+    name: str | None,
+    custom_404_file_path: str | None = None,
+) -> dict[str, Any]:
+    """
+    Make a storage zone as the bunny.net API describes it.
+
+    Args:
+        storage_zone_id: Storage zone ID.
+        name: Name.
+        custom_404_file_path: Path to a custom 404 page.
+
+    Returns:
+        Storage zone.
+    """
+
+    return {
+        "Custom404FilePath": custom_404_file_path,
+        "Id": storage_zone_id,
+        "Name": name,
+    }

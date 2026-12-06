@@ -15,11 +15,11 @@ def test_create_cname_record(
             "Accelerated": False,
             "Name": "www",
             "Type": 2,
-            "Value": "cariadengineering-20261205123456.b-cdn.net",
+            "Value": "cariad-engineering-20261205123456.b-cdn.net",
         },
     )
 
-    bunny.create_cname_record(1, "www", "cariadengineering-20261205123456.b-cdn.net")
+    bunny.create_cname_record(1, "www", "cariad-engineering-20261205123456.b-cdn.net")
 
 
 def test_create_cname_record__domain(
@@ -34,8 +34,8 @@ def test_create_cname_record__domain(
             "Accelerated": False,
             "Name": "",
             "Type": 2,
-            "Value": "cariadengineering-20261205123456.b-cdn.net",
+            "Value": "cariad-engineering-20261205123456.b-cdn.net",
         },
     )
 
-    bunny.create_cname_record(1, "", "cariadengineering-20261205123456.b-cdn.net")
+    bunny.create_cname_record(1, "", "cariad-engineering-20261205123456.b-cdn.net")

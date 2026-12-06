@@ -34,6 +34,12 @@ Every current browser supports [WOFF2](https://caniuse.com/woff2), and WOFF2 fon
 
 If you need to serve OpenType or TrueType fonts anyway, [set their content types](configuration.md#fonts).
 
+## DNS records
+
+Each of your website's [two domains](#domains) has one `CNAME` record, which points at your website's pull zone.
+
+A deployment removes any other `A`, `AAAA`, or `CNAME` record that either domain has, because it would send your visitors somewhere else. Records of other types, such as `MX` and `TXT`, are left alone.
+
 ## Domains
 
 Every website has two domains: the one you deploy, and a `www` partner that redirects to it.
@@ -44,3 +50,31 @@ Every website has two domains: the one you deploy, and a `www` partner that redi
 | `www.example.com`       | `example.com`           |
 | `blog.example.com`      | `www.blog.example.com`  |
 | `www.blog.example.com`  | `blog.example.com`      |
+
+### Switching domains
+
+To switch your website to its other domain, deploy that one:
+
+```bash
+hutch deploy www.example.com
+```
+
+Hutch turns the redirect around, and leaves everything else as it is. Your website keeps its storage zone and pull zone, so the pull zone keeps the name it was created with.
+
+Browsers remember a permanent redirect, so a visitor who was redirected before you switched could be sent back and forth until they clear their cache.
+
+## Edge rules
+
+Hutch owns your website's pull zone's edge rules. A deployment adds the edge rules that are missing, and removes every other edge rule that bunny.net lets it delete, including any you added in the bunny.net dashboard.
+
+## Settings
+
+A deployment resets these settings of your website's pull zone if they've changed:
+
+- The cache times described in [Caching](#caching), and serving a stale copy while a file updates or the origin is offline.
+- Delivery from every region.
+- The minimum TLS version.
+- The origin, which is your website's storage zone.
+- The pricing tier.
+
+It also resets your storage zone's 404 page to `/404.html`.
