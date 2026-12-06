@@ -10,6 +10,7 @@ from hutch.problems import (
     nameservers_not_set,
     no_dns_zone,
     no_dns_zone_nameservers,
+    too_many_edge_rules,
 )
 from hutch.return_code import ReturnCode
 
@@ -64,6 +65,12 @@ from hutch.return_code import ReturnCode
             no_dns_zone_nameservers("cariad.engineering"),
             ProblemSlug.NO_DNS_ZONE_NAMESERVERS,
             id="no_dns_zone_nameservers",
+        ),
+        param(
+            ReturnCode.TOO_MANY_EDGE_RULES,
+            too_many_edge_rules(51, 50),
+            ProblemSlug.TOO_MANY_EDGE_RULES,
+            id="too_many_edge_rules",
         ),
     ],
 )
@@ -124,6 +131,10 @@ def test_exit_code_and_slug(
         param(
             no_dns_zone_nameservers("cariad.engineering"),
             id="no_dns_zone_nameservers",
+        ),
+        param(
+            too_many_edge_rules(51, 50),
+            id="too_many_edge_rules",
         ),
     ],
 )

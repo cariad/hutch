@@ -94,6 +94,7 @@ def _make_groups(
     The same configuration and website always give the same groups in the same
     order, with the same number of edge rules in each. Only the edge rule that
     redirects the system hostname depends on the system hostname.
+    `count_edge_rules` counts these edge rules.
 
     Args:
         configuration: Hutch's configuration.

@@ -2,7 +2,7 @@ from pathlib import Path
 from re import fullmatch, search
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PositiveInt
 from pydantic_core import PydanticCustomError
 
 CONFIGURATION_PATH = Path("hutch.json")
@@ -22,6 +22,15 @@ DEFAULT_IMMUTABLE = {
 Filename extensions of files that Hutch treats as immutable by default.
 
 Immutable files are cached for a year.
+"""
+
+DEFAULT_MAXIMUM_EDGE_RULES = 50
+"""
+The most edge rules that Hutch gives a pull zone by default.
+
+This is bunny.net's default limit on edge rules per pull zone, as listed at
+https://bunny.net/docs/cdn/limits on 2026-12-06. bunny.net's support can raise
+an account's limit.
 """
 
 
@@ -106,6 +115,13 @@ class Configuration(BaseModel):
     Filename extensions of immutable files, which are cached for a year.
 
     These are in addition to `DEFAULT_IMMUTABLE`.
+    """
+
+    maximum_edge_rules: PositiveInt = DEFAULT_MAXIMUM_EDGE_RULES
+    """
+    The most edge rules that Hutch gives a pull zone.
+
+    A deployment that needs more edge rules stops before anything is changed.
     """
 
     def get_content_types(self) -> dict[str, str]:

@@ -7,6 +7,14 @@ from pytest import mark, raises
 from hutch.configuration import Configuration, load_config
 
 
+def test_default_maximum_edge_rules() -> None:
+    """Test that a pull zone is allowed bunny.net's default limit of 50 edge rules."""
+
+    configuration = Configuration()
+
+    assert configuration.maximum_edge_rules == 50
+
+
 def test_get_content_types() -> None:
     """Test that `get_content_types` gives Hutch's default content types."""
 
@@ -295,6 +303,37 @@ def test_load_config__invalid_json(configuration_path: Path) -> None:
     """Test that `load_config` fails when the file isn't JSON."""
 
     configuration_path.write_text("{")
+
+    with raises(ValidationError):
+        load_config(configuration_path)
+
+
+def test_load_config__maximum_edge_rules(configuration_path: Path) -> None:
+    """Test that `load_config` loads the most edge rules a pull zone is allowed."""
+
+    configuration_path.write_text('{"maximum_edge_rules": 100}')
+
+    configuration = load_config(configuration_path)
+    expected = Configuration(maximum_edge_rules=100)
+
+    assert configuration == expected
+
+
+@mark.parametrize(
+    "maximum_edge_rules",
+    [
+        "-1",
+        "0",
+        "1.5",
+    ],
+)
+def test_load_config__maximum_edge_rules_invalid(
+    configuration_path: Path,
+    maximum_edge_rules: str,
+) -> None:
+    """Test that `load_config` fails when the most edge rules isn't a positive integer."""
+
+    configuration_path.write_text(f'{{"maximum_edge_rules": {maximum_edge_rules}}}')
 
     with raises(ValidationError):
         load_config(configuration_path)

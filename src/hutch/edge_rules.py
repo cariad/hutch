@@ -1,6 +1,7 @@
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
+from hutch.configuration import Configuration
 from hutch.domains import normalize_domain
 from hutch.models import AddPullZoneEdgeRule, PullZoneEdgeRule, PullZoneEdgeRuleTrigger
 
@@ -65,6 +66,27 @@ def _make_successful_extension_triggers(
             Type=8,  # Status Code
         ),
     ]
+
+
+def count_edge_rules(configuration: Configuration) -> int:
+    """
+    Count the edge rules that Hutch gives a website's pull zone.
+
+    That's two redirects, one edge rule for each content type, and two for each
+    extension of immutable files.
+
+    Args:
+        configuration: Hutch's configuration.
+
+    Returns:
+        Number of edge rules.
+    """
+
+    redirects = 2
+    content_types = len(configuration.get_content_types())
+    immutable = 2 * len(configuration.get_immutable())
+
+    return redirects + content_types + immutable
 
 
 def get_edge_rule_key(edge_rule: AddPullZoneEdgeRule) -> Hashable:

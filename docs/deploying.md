@@ -44,7 +44,7 @@ Each change starts with a marker:
 
 ## Confirming the changes
 
-Type `yes` to deploy the changes. Any other answer changes nothing, and Hutch stops with exit code 11.
+Type `yes` to deploy the changes. Any other answer changes nothing, and Hutch stops with exit code 12.
 
 Hutch reads your answer from standard input. If there's no answer to read, such as in a script, nothing is changed.
 
