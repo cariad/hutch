@@ -99,6 +99,20 @@ def handle(
                 if deploy and pull_zone:
                     bunny.add_pull_zone_hostname(pull_zone.Id, hostname)
 
+            with step(
+                f"Requesting certificate for {COLOR['domain'](hostname)}...",
+                ok=None if deploy else "NO (PREVIEW)",
+            ):
+                if deploy and pull_zone:
+                    bunny.load_free_certificate(hostname)
+
+        with step(
+            f"Enforcing HTTPS on {color_domain}...",
+            ok=None if deploy else "NO (PREVIEW)",
+        ):
+            if deploy and pull_zone:
+                bunny.enforce_ssl(pull_zone.Id, request.domain)
+
     logger.info(
         "TODO: Perform '%s' on '%s'.",
         request.verb,

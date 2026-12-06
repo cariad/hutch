@@ -48,6 +48,22 @@ def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
 
 
 @fixture
+def mock_request(monkeypatch: MonkeyPatch) -> Mock:
+    """
+    A mock `requests.request` for the bunny.net API client to call.
+
+    Responds HTTP 200 with no body. Use it to check arguments that `FriendRequest`
+    doesn't, like the timeout.
+    """
+
+    mock = Mock()
+    mock.return_value.status_code = 200
+    monkeypatch.setattr("hutch.bunny.requests.request", mock)
+
+    return mock
+
+
+@fixture
 def mock_resolve(monkeypatch: MonkeyPatch) -> Mock:
     """A mock DNS resolver for `hutch.domains` to give canned answers to."""
 

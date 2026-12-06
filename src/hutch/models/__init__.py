@@ -7,6 +7,7 @@ from .dns_zone_list import DnsZoneList
 from .pull_zone import PullZone
 from .pull_zone_hostname import PullZoneHostname
 from .pull_zone_list import PullZoneList
+from .set_pull_zone_force_ssl import SetPullZoneForceSsl
 from .storage_zone import StorageZone
 from .storage_zone_list import StorageZoneList
 from .update_storage_zone import UpdateStorageZone
@@ -21,6 +22,7 @@ __all__ = [
     "PullZone",
     "PullZoneHostname",
     "PullZoneList",
+    "SetPullZoneForceSsl",
     "StorageZone",
     "StorageZoneList",
     "UpdateStorageZone",
