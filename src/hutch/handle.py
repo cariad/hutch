@@ -5,6 +5,7 @@ from dns.exception import DNSException
 from hutch.bunny import Bunny
 from hutch.domains import get_nameservers, sort_domains
 from hutch.exceptions import StepFailed
+from hutch.models import StorageZone
 from hutch.printing import COLOR
 from hutch.problems import (
     nameserver_lookup_failed,
@@ -15,6 +16,7 @@ from hutch.problems import (
 from hutch.request import Request
 from hutch.return_code import ReturnCode
 from hutch.step import step
+from hutch.verb import Verb
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +35,8 @@ def handle(
     Returns:
         Shell return code.
     """
+
+    deploy = request.verb == Verb.DEPLOY
 
     color_domain = COLOR["domain"](request.domain)
 
@@ -63,6 +67,20 @@ def handle(
             )
 
             raise StepFailed(problem)
+
+    with step("Checking pull zone..."):
+        pull_zone = bunny.get_pull_zone_by_domain(request.domain)
+
+    if pull_zone is None:
+        storage_zone: StorageZone | None = None
+
+        with step("Creating storage zone...", ok=None if deploy else "NO (PREVIEW)"):
+            if deploy:
+                storage_zone = bunny.create_storage_zone_for_domain(request.domain)
+
+        with step("Creating pull zone...", ok=None if deploy else "NO (PREVIEW)"):
+            if deploy and storage_zone:
+                bunny.create_pull_zone(request.domain, storage_zone.Id)
 
     logger.info(
         "TODO: Perform '%s' on '%s'.",

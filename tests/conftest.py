@@ -72,6 +72,16 @@ def problem() -> Problem:
 
 
 @fixture
+def request_deploy() -> Request:
+    """A request to deploy a website."""
+
+    return Request(
+        domain="cariad.engineering",
+        verb=Verb.DEPLOY,
+    )
+
+
+@fixture
 def request_preview() -> Request:
     """A request to preview a website."""
 
