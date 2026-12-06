@@ -22,6 +22,11 @@ from hutch.unique_names import is_unique_name
             id="hyphenated domain",
         ),
         param(
+            "abcdefghij-abcdefghij-abcdefghij-abcdef-0af73ca1-20261205123456",
+            ("abcdefghij.abcdefghij.abcdefghij.abcdefghij.abcde",),
+            id="long domain",
+        ),
+        param(
             "www-cariad-engineering-20261205123456",
             ("www.cariad.engineering", "cariad.engineering"),
             id="second of several domains",
@@ -56,6 +61,11 @@ def test_is_unique_name(domains: tuple[str, ...], name: str) -> None:
             "cariad-engineering-dev-20261205123456",
             ("cariad-engineering.dev",),
             id="hyphen for a dot",
+        ),
+        param(
+            "abcdefghij-abcdefghij-abcdefghij-abcdefghij-abcde-20261205123456",
+            ("abcdefghij.abcdefghij.abcdefghij.abcdefghij.abcde",),
+            id="long domain unshortened",
         ),
         param(
             "cariad-engineering-20261205123456",

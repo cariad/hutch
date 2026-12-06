@@ -21,6 +21,24 @@ from hutch.unique_names import is_unique_name, make_unique_name
             id="hyphenated domain",
         ),
         param(
+            "abcdefghij.abcdefghij.abcdefghij.abcdefghij.abcde",
+            datetime(2026, 12, 5, 12, 34, 56),
+            "abcdefghij-abcdefghij-abcdefghij-abcdef-0af73ca1-20261205123456",
+            id="long domain",
+        ),
+        param(
+            "Abcdefghij.Abcdefghij.Abcdefghij.Abcdefghij.Abcde.",
+            datetime(2026, 12, 5, 12, 34, 56),
+            "abcdefghij-abcdefghij-abcdefghij-abcdef-0af73ca1-20261205123456",
+            id="long unnormalised domain",
+        ),
+        param(
+            "abcdefghij.abcdefghij.abcdefghij.abcdefghij.abcd",
+            datetime(2026, 12, 5, 12, 34, 56),
+            "abcdefghij-abcdefghij-abcdefghij-abcdefghij-abcd-20261205123456",
+            id="longest unshortened domain",
+        ),
+        param(
             "cariad.engineering",
             datetime(2026, 1, 2, 3, 4, 5, 678),
             "cariad-engineering-20260102030405",
@@ -48,6 +66,16 @@ def test_make_unique_name(domain: str, expected: str, now: datetime) -> None:
     assert name == expected
 
 
+def test_make_unique_name__fits_hostname() -> None:
+    """Test that `make_unique_name` makes a name that fits in one DNS label."""
+
+    domain = ".".join(["abcdefghij-abcdefghij-abcdefghij-abcdefghij"] * 5)
+
+    name = make_unique_name(domain, datetime(2026, 12, 5, 12, 34, 56))
+
+    assert len(name) == 63
+
+
 def test_make_unique_name__is_unique_name() -> None:
     """Test that `make_unique_name` makes a name that `is_unique_name` recognises."""
 
@@ -62,6 +90,11 @@ def test_make_unique_name__is_unique_name() -> None:
         param("mysite.com", "my.site.com", id="dot"),
         param("my-site.com", "mysite.com", id="hyphen"),
         param("my-site.com", "my.site.com", id="hyphen and dot"),
+        param(
+            "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o.example.com",
+            "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o.example.org",
+            id="long domains",
+        ),
     ],
 )
 def test_make_unique_name__similar_domains(domain: str, other: str) -> None:

@@ -1,27 +1,48 @@
 from collections.abc import Iterable
 from datetime import datetime
+from hashlib import sha256
 from re import escape, fullmatch
 
 from hutch.domains import normalize_domain
+
+_HASH_LENGTH = 8
+"""Number of hexadecimal digits of a domain's hash that a shortened stem ends with."""
+
+_MAX_STEM_LENGTH = 48
+"""
+Longest stem that still fits in a pull zone's system hostname.
+
+The whole name is one DNS label of the `b-cdn.net` hostname, which can be 63
+characters at most. A hyphen and a 14-digit timestamp take 15 of those.
+"""
 
 
 def _get_stem(domain: str) -> str:
     """
     Get the part of a unique name that comes from a domain.
 
-    No two domains give the same stem. A dot can't simply be removed, because
-    `mysite.com` and `my.site.com` would then share one, and can't simply become a
-    hyphen, because `my-site.com` and `my.site.com` would.
+    No two domains give the same stem, short of a hash collision. A dot can't simply
+    be removed, because `mysite.com` and `my.site.com` would then share one, and
+    can't simply become a hyphen, because `my-site.com` and `my.site.com` would.
 
     Args:
         domain: Domain.
 
     Returns:
         The normalised domain, with each of its hyphens doubled, then each of its
-        dots replaced by a hyphen.
+        dots replaced by a hyphen. A stem longer than 48 characters is cut short,
+        then given a hyphen and the start of the domain's SHA-256 hash, so that it's
+        48 characters exactly.
     """
 
-    return normalize_domain(domain).replace("-", "--").replace(".", "-")
+    domain = normalize_domain(domain)
+    stem = domain.replace("-", "--").replace(".", "-")
+
+    if len(stem) <= _MAX_STEM_LENGTH:
+        return stem
+
+    digest = sha256(domain.encode()).hexdigest()[:_HASH_LENGTH]
+    return f"{stem[: _MAX_STEM_LENGTH - _HASH_LENGTH - 1]}-{digest}"
 
 
 def is_unique_name(name: str | None, domains: Iterable[str]) -> bool:
@@ -57,9 +78,7 @@ def make_unique_name(domain: str, now: datetime) -> str:
         now: The current time, which makes the name unique.
 
     Returns:
-        The domain with hyphens for its dots, then a hyphen, then a 14-digit
-        timestamp. A hyphen in the domain itself is doubled, so that no two
-        domains give the same name.
+        The domain in a temporally unique form.
     """
 
     return f"{_get_stem(domain)}-{now:%Y%m%d%H%M%S}"

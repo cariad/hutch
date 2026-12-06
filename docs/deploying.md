@@ -37,8 +37,6 @@ Deploy again to pick up a change to your [configuration](configuration.md), to [
 
 If a deployment fails partway, fix the problem and deploy again. Hutch finds what the failed deployment created, and carries on from where it stopped.
 
-Hutch recognises a storage zone or pull zone from an unfinished deployment by its name, which is your domain with hyphens for its dots, a hyphen, and the time it was created, such as `example-com-20261205123456`. A hyphen in your domain itself is doubled, so `my-site.com` becomes `my--site-com`.
-
 ## What Hutch takes over
 
 Hutch is [highly-opinionated](opinions.md), and a deployment makes your website match those opinions. Preview first if your domain already has DNS records, or a pull zone that Hutch didn't create.
