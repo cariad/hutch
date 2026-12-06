@@ -19,6 +19,7 @@ from hutch.models import (
     DnsZoneList,
     PullZone,
     PullZoneList,
+    SetPullZoneForceSsl,
     StorageZone,
     UpdateStorageZone,
 )
@@ -107,6 +108,7 @@ class Bunny:
         model: type[T],
         body: BaseModel | None = None,
         params: Mapping[str, str] | None = None,
+        timeout: float = 3,
     ) -> T: ...
 
     @overload
@@ -117,6 +119,7 @@ class Bunny:
         model: None = None,
         body: BaseModel | None = None,
         params: Mapping[str, str] | None = None,
+        timeout: float = 3,
     ) -> None: ...
 
     def _request[T: BaseModel](
@@ -126,6 +129,7 @@ class Bunny:
         model: type[T] | None = None,
         body: BaseModel | None = None,
         params: Mapping[str, str] | None = None,
+        timeout: float = 3,
     ) -> T | None:
         """
         Make a request to a bunny.net API endpoint.
@@ -137,6 +141,7 @@ class Bunny:
                 response is expected to have no body and is not read.
             body: Body to send.
             params: Query parameters.
+            timeout: Seconds to wait for bunny.net to respond.
 
         Returns:
             API response, fitted to `model`, or `None` if `model` is omitted.
@@ -164,7 +169,7 @@ class Bunny:
                 headers=self.headers,
                 json=json,
                 params=params,
-                timeout=3,
+                timeout=timeout,
             )
 
         except requests.RequestException as ex:
@@ -412,22 +417,69 @@ class Bunny:
 
         return storage_zone
 
+    def enforce_ssl(
+        self,
+        pull_zone_id: int,
+        hostname: str,
+    ) -> None:
+        """
+        Enforce HTTPS on a pull zone hostname by redirecting HTTP requests to HTTPS.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            hostname: Hostname to enforce HTTPS on.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.post(
+            "pullzone",
+            pull_zone_id,
+            "setForceSSL",
+            body=SetPullZoneForceSsl(
+                Hostname=normalize_domain(hostname),
+                ForceSSL=True,
+            ),
+        )
+
+    @overload
     def get[T: BaseModel](
         self,
         *path: str,
         model: type[T],
         params: Mapping[str, str] | None = None,
-    ) -> T:
+        timeout: float = 3,
+    ) -> T: ...
+
+    @overload
+    def get(
+        self,
+        *path: str,
+        model: None = None,
+        params: Mapping[str, str] | None = None,
+        timeout: float = 3,
+    ) -> None: ...
+
+    def get[T: BaseModel](
+        self,
+        *path: str,
+        model: type[T] | None = None,
+        params: Mapping[str, str] | None = None,
+        timeout: float = 3,
+    ) -> T | None:
         """
         Get a response from a bunny.net API endpoint.
 
         Args:
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to.
+            model: Pydantic model to fit the response to. If omitted, the
+                response's body is not read.
             params: Query parameters.
+            timeout: Seconds to wait for bunny.net to respond.
 
         Returns:
-            API response, fitted to `model`.
+            API response, fitted to `model`, or `None` if `model` is omitted.
 
         Raises:
             BunnyError: The bunny.net API failed or did something unexpected.
@@ -438,6 +490,7 @@ class Bunny:
             *path,
             model=model,
             params=params,
+            timeout=timeout,
         )
 
     def get_dns_zone_by_domain(self, domain: str) -> DnsZone | None:
@@ -519,6 +572,26 @@ class Bunny:
                 return pull_zone
 
         return None
+
+    def load_free_certificate(self, hostname: str) -> None:
+        """
+        Request a free certificate for a pull zone hostname.
+
+        Args:
+            hostname: Hostname to request a certificate for.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.get(
+            "pullzone",
+            "loadFreeCertificate",
+            params={
+                "hostname": normalize_domain(hostname),
+            },
+            timeout=30,
+        )
 
     def make_url(self, *path: object) -> str:
         """

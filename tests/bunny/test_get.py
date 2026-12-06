@@ -1,4 +1,5 @@
 from json import dumps
+from unittest.mock import Mock
 
 from friendrequest import FriendRequest
 from pydantic import ValidationError
@@ -182,3 +183,34 @@ def test_get_raises_on_non_json(bunny: Bunny, requests: FriendRequest) -> None:
     assert response.status_code == 200
     assert response.text == "<html></html>"
     assert response.url == "https://api.bunny.net/foo"
+
+
+def test_get_without_model_ignores_body(
+    bunny: Bunny,
+    requests: FriendRequest,
+) -> None:
+    """Test that `get` returns `None` without reading the body when given no model."""
+
+    requests.expect.get(
+        "/pullzone/loadFreeCertificate",
+        params={"hostname": "cariad.engineering"},
+    ).with_response(body="not json")
+
+    response = bunny.get(
+        "pullzone",
+        "loadFreeCertificate",
+        params={"hostname": "cariad.engineering"},
+    )
+
+    assert response is None
+
+
+def test_get_timeout(
+    bunny: Bunny,
+    mock_request: Mock,
+) -> None:
+    """Test that `get` waits 3 seconds for a response by default."""
+
+    bunny.get("foo")
+
+    assert mock_request.call_args.kwargs["timeout"] == 3

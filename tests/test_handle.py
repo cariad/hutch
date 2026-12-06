@@ -79,7 +79,10 @@ def test_handle__deploy_new_pull_zone(
             "cariadengineering-20261205123456.b-cdn.net",
         ),
         call.add_pull_zone_hostname(456, "cariad.engineering"),
+        call.load_free_certificate("cariad.engineering"),
         call.add_pull_zone_hostname(456, "www.cariad.engineering"),
+        call.load_free_certificate("www.cariad.engineering"),
+        call.enforce_ssl(456, "cariad.engineering"),
     ]
 
     assert mock_bunny.method_calls == expected
@@ -113,6 +116,8 @@ def test_handle__existing_pull_zone(
     mock_bunny.create_cname_record.assert_not_called()
     mock_bunny.create_pull_zone.assert_not_called()
     mock_bunny.create_storage_zone_for_domain.assert_not_called()
+    mock_bunny.enforce_ssl.assert_not_called()
+    mock_bunny.load_free_certificate.assert_not_called()
 
 
 def test_handle__nameserver_lookup_failed(
@@ -237,6 +242,8 @@ def test_handle__preview_new_pull_zone(
     mock_bunny.create_cname_record.assert_not_called()
     mock_bunny.create_pull_zone.assert_not_called()
     mock_bunny.create_storage_zone_for_domain.assert_not_called()
+    mock_bunny.enforce_ssl.assert_not_called()
+    mock_bunny.load_free_certificate.assert_not_called()
 
 
 @mark.parametrize(
