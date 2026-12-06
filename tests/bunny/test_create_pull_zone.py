@@ -34,21 +34,16 @@ def test_create_pull_zone(
         search="cariadengineering-20261205123456",
     )
 
-    requests.expect.post(
-        "/pullzone/456/addHostname",
-        json={
-            "Hostname": "cariad.engineering",
-        },
-    )
-
     with (
         patch("hutch.bunny.datetime") as mock_datetime,
         patch("hutch.bunny.sleep") as mock_sleep,
     ):
         mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        bunny.create_pull_zone("cariad.engineering", 123)
+        pull_zone = bunny.create_pull_zone("cariad.engineering", 123)
 
     mock_sleep.assert_not_called()
+    assert pull_zone.Id == 456
+    assert pull_zone.Name == "cariadengineering-20261205123456"
 
 
 def test_create_pull_zone__found_after_retries(
@@ -90,19 +85,12 @@ def test_create_pull_zone__found_after_retries(
         search="cariadengineering-20261205123456",
     )
 
-    requests.expect.post(
-        "/pullzone/456/addHostname",
-        json={
-            "Hostname": "cariad.engineering",
-        },
-    )
-
     with (
         patch("hutch.bunny.datetime") as mock_datetime,
         patch("hutch.bunny.sleep") as mock_sleep,
     ):
         mock_datetime.now.return_value = datetime(2026, 12, 5, 12, 34, 56)
-        bunny.create_pull_zone("cariad.engineering", 123)
+        pull_zone = bunny.create_pull_zone("cariad.engineering", 123)
 
     expected_sleeps = [
         call(1),
@@ -110,6 +98,8 @@ def test_create_pull_zone__found_after_retries(
     ]
 
     assert mock_sleep.call_args_list == expected_sleeps
+    assert pull_zone.Id == 456
+    assert pull_zone.Name == "cariadengineering-20261205123456"
 
 
 def test_create_pull_zone__name_taken(
@@ -147,13 +137,6 @@ def test_create_pull_zone__name_taken(
         search="cariadengineering-20261205123457",
     )
 
-    requests.expect.post(
-        "/pullzone/456/addHostname",
-        json={
-            "Hostname": "cariad.engineering",
-        },
-    )
-
     with (
         patch("hutch.bunny.datetime") as mock_datetime,
         patch("hutch.bunny.sleep") as mock_sleep,
@@ -163,9 +146,11 @@ def test_create_pull_zone__name_taken(
             datetime(2026, 12, 5, 12, 34, 57),
         ]
 
-        bunny.create_pull_zone("cariad.engineering", 123)
+        pull_zone = bunny.create_pull_zone("cariad.engineering", 123)
 
     mock_sleep.assert_called_once_with(1)
+    assert pull_zone.Id == 456
+    assert pull_zone.Name == "cariadengineering-20261205123457"
 
 
 def test_create_pull_zone__not_found(
