@@ -53,6 +53,30 @@ class Bunny:
         self.host = "api.bunny.net"
         self.protocol = "https"
 
+    def _add_edge_rule(
+        self,
+        pull_zone_id: int,
+        edge_rule: AddPullZoneEdgeRule,
+    ) -> None:
+        """
+        Add an edge rule to a pull zone.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            edge_rule: Edge rule to add.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self.post(
+            "pullzone",
+            pull_zone_id,
+            "edgerules",
+            "addOrUpdate",
+            body=edge_rule,
+        )
+
     def _create_with_unique_name[T](
         self,
         domain: str,
@@ -743,12 +767,9 @@ class Bunny:
                 ),
             )
 
-        self.post(
-            "pullzone",
+        self._add_edge_rule(
             pull_zone_id,
-            "edgerules",
-            "addOrUpdate",
-            body=AddPullZoneEdgeRule(
+            AddPullZoneEdgeRule(
                 # bunny.net replaces {{path}} with the request's path and query string.
                 ActionParameter1=f"https://{destination}" + "{{path}}",
                 ActionParameter2="301",
@@ -757,5 +778,50 @@ class Bunny:
                 Enabled=True,
                 TriggerMatchingType=1,  # All
                 Triggers=triggers,
+            ),
+        )
+
+    def set_content_type(
+        self,
+        pull_zone_id: int,
+        extension: str,
+        content_type: str,
+    ) -> None:
+        """
+        Set the content type of a pull zone's files with a filename extension.
+
+        "Not found" responses keep their own content type, so a missing file's 404
+        page is still served as a page.
+
+        Args:
+            pull_zone_id: ID of the pull zone.
+            extension: Filename extension, without a leading dot.
+            content_type: Content type to serve the files with.
+
+        Raises:
+            BunnyError: The bunny.net API failed or did something unexpected.
+        """
+
+        self._add_edge_rule(
+            pull_zone_id,
+            AddPullZoneEdgeRule(
+                ActionParameter1="Content-Type",
+                ActionParameter2=content_type,
+                ActionType=5,  # Set Response Header
+                Description=f"Serve .{extension} files as {content_type}",
+                Enabled=True,
+                TriggerMatchingType=1,  # All
+                Triggers=[
+                    PullZoneEdgeRuleTrigger(
+                        PatternMatches=[extension],
+                        PatternMatchingType=0,  # Any
+                        Type=3,  # URL Extension
+                    ),
+                    PullZoneEdgeRuleTrigger(
+                        PatternMatches=["404"],
+                        PatternMatchingType=2,  # None
+                        Type=8,  # Status Code
+                    ),
+                ],
             ),
         )

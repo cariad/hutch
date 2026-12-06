@@ -1,4 +1,4 @@
-# Contributing to hutch
+# Contributing to Hutch
 
 ## Bug reports and feature requests
 

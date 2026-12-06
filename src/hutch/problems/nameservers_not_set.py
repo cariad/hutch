@@ -24,12 +24,12 @@ def nameservers_not_set(
 
     if live:
         explanation = t"""
-            hutch needs {domain:domain} to use the nameservers {expected:good}, but it uses {live:bad}.
+            Hutch needs {domain:domain} to use the nameservers {expected:good}, but it uses {live:bad}.
         """
 
     else:
         explanation = t"""
-            hutch needs {domain:domain} to use the nameservers {expected:good}, but it doesn't have any.
+            Hutch needs {domain:domain} to use the nameservers {expected:good}, but it doesn't have any.
         """
 
     return Problem(
@@ -38,7 +38,7 @@ def nameservers_not_set(
         resolution=t"""
             1. At your domain registrar, set {domain:domain}'s nameservers to {expected:good}.
             2. Wait 48 hours for the change to take effect.
-            3. Run hutch again.
+            3. Run Hutch again.
         """,
         slug=ProblemSlug.NAMESERVERS_NOT_SET,
     )

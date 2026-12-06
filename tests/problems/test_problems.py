@@ -4,6 +4,7 @@ from hutch.printing import COLOR, render
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.problems import (
+    invalid_configuration,
     nameserver_lookup_failed,
     nameservers_not_set,
     no_dns_zone,
@@ -15,6 +16,14 @@ from hutch.return_code import ReturnCode
 @mark.parametrize(
     ("exit_code", "problem", "slug"),
     [
+        param(
+            ReturnCode.INVALID_CONFIGURATION,
+            invalid_configuration(
+                PermissionError(13, "Permission denied", "hutch.json"),
+            ),
+            ProblemSlug.INVALID_CONFIGURATION,
+            id="invalid_configuration",
+        ),
         param(
             ReturnCode.NAMESERVER_LOOKUP_FAILED,
             nameserver_lookup_failed(
@@ -62,6 +71,12 @@ def test_exit_code_and_slug(
 @mark.parametrize(
     "problem",
     [
+        param(
+            invalid_configuration(
+                PermissionError(13, "Permission denied", "hutch.json"),
+            ),
+            id="invalid_configuration",
+        ),
         param(
             nameserver_lookup_failed(
                 "cariad.engineering",

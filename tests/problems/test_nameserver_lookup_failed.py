@@ -13,7 +13,7 @@ def test_explanation() -> None:
     explanation = render(problem.explanation)
 
     expected = (
-        "hutch needs to check cariad.engineering's nameservers, but couldn't look "
+        "Hutch needs to check cariad.engineering's nameservers, but couldn't look "
         "them up.\n"
         "\n"
         "The DNS operation timed out."
@@ -34,7 +34,7 @@ def test_resolution() -> None:
 
     expected = (
         "1. Check your internet connection.\n"
-        "2. Run hutch again.\n"
+        "2. Run Hutch again.\n"
         "3. If it still fails, ask your domain registrar to check "
         "cariad.engineering's nameservers."
     )

@@ -1,13 +1,17 @@
 import logging
 
+from ansiscape import yellow
 from dns.exception import DNSException
+from pydantic import ValidationError
 
 from hutch.bunny import Bunny
+from hutch.configuration import load_config
 from hutch.domains import get_nameservers, sort_domains
 from hutch.exceptions import StepFailed
 from hutch.models import StorageZone
 from hutch.printing import COLOR
 from hutch.problems import (
+    invalid_configuration,
     nameserver_lookup_failed,
     nameservers_not_set,
     no_dns_zone,
@@ -42,6 +46,13 @@ def handle(
 
     color_domain = COLOR["domain"](request.domain)
     color_www_domain = COLOR["domain"](www_domain)
+
+    with step("Reading configuration..."):
+        try:
+            configuration = load_config()
+
+        except (OSError, ValidationError) as ex:
+            raise StepFailed(invalid_configuration(ex)) from ex
 
     with step(f"Checking {color_domain} has a DNS zone..."):
         dns_zone = bunny.get_dns_zone_by_domain(request.domain)
@@ -138,6 +149,14 @@ def handle(
                     f"{pull_zone.Name}.b-cdn.net",
                     request.domain,
                 )
+
+        for extension, content_type in configuration.get_content_types().items():
+            with step(
+                f"Serving {yellow(f'.{extension}')} files as {yellow(content_type)}...",
+                ok=None if deploy else "NO (PREVIEW)",
+            ):
+                if deploy and pull_zone:
+                    bunny.set_content_type(pull_zone.Id, extension, content_type)
 
     logger.info(
         "TODO: Perform '%s' on '%s'.",

@@ -10,7 +10,7 @@ def test_explanation() -> None:
     explanation = render(problem.explanation)
 
     expected = (
-        "hutch needs to know the nameservers of cariad.engineering's bunny.net DNS "
+        "Hutch needs to know the nameservers of cariad.engineering's bunny.net DNS "
         "zone, but bunny.net didn't give them."
     )
 
@@ -25,7 +25,7 @@ def test_resolution() -> None:
     resolution = render(problem.resolution)
 
     expected = (
-        "1. Run hutch again.\n"
+        "1. Run Hutch again.\n"
         "2. If it still fails, ask bunny.net support to check cariad.engineering's "
         "DNS zone."
     )

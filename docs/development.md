@@ -2,7 +2,7 @@
 
 !!! warning "Contributors only"
 
-    You don't need this document if you just want to use hutch. See [Introduction](index.md) instead.
+    You don't need this document if you just want to use Hutch. See [Introduction](index.md) instead.
 
     If you're reading this to contribute a code change to this project, please read [Contributing](contributing.md) first.
 

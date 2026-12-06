@@ -1,8 +1,10 @@
 from unittest.mock import Mock, call
 
 from dns.exception import DNSException
+from pydantic import ValidationError
 from pytest import mark, raises
 
+from hutch.configuration import Configuration
 from hutch.exceptions import StepFailed
 from hutch.handle import handle
 from hutch.models import DnsZone, PullZone, StorageZone
@@ -15,6 +17,7 @@ from hutch.return_code import ReturnCode
 def test_handle(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_preview: Request,
 ) -> None:
     """Test that `handle` succeeds when the domain uses its DNS zone's nameservers."""
@@ -36,9 +39,57 @@ def test_handle(
     mock_get_nameservers.assert_called_once_with("cariad.engineering")
 
 
+def test_handle__configured_content_types(
+    mock_bunny: Mock,
+    mock_get_nameservers: Mock,
+    mock_load_config: Mock,
+    request_deploy: Request,
+) -> None:
+    """Test that `handle` sets configured content types, overriding Hutch's own."""
+
+    mock_bunny.create_pull_zone.return_value = PullZone(
+        Hostnames=[],
+        Id=456,
+        Name="cariadengineering-20261205123456",
+    )
+
+    mock_bunny.create_storage_zone_for_domain.return_value = StorageZone(
+        Id=123,
+        Name="cariad-engineering",
+    )
+
+    mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
+        Domain="cariad.engineering",
+        Id=1,
+        Nameserver1="kiki.bunny.net",
+        Nameserver2="coco.bunny.net",
+    )
+
+    mock_bunny.get_pull_zone_by_domain.return_value = None
+
+    mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
+
+    mock_load_config.return_value = Configuration(
+        content_types={
+            "mjs": "text/javascript",
+            "webmanifest": "application/json",
+        },
+    )
+
+    handle(mock_bunny, request_deploy)
+
+    expected = [
+        call(456, "mjs", "text/javascript"),
+        call(456, "webmanifest", "application/json"),
+    ]
+
+    assert mock_bunny.set_content_type.call_args_list == expected
+
+
 def test_handle__deploy_new_pull_zone(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_deploy: Request,
 ) -> None:
     """Test that `handle` deploys a new storage zone and pull zone for the domain."""
@@ -94,6 +145,7 @@ def test_handle__deploy_new_pull_zone(
             "cariadengineering-20261205123456.b-cdn.net",
             "cariad.engineering",
         ),
+        call.set_content_type(456, "webmanifest", "application/manifest+json"),
     ]
 
     assert mock_bunny.method_calls == expected
@@ -102,6 +154,7 @@ def test_handle__deploy_new_pull_zone(
 def test_handle__existing_pull_zone(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_deploy: Request,
 ) -> None:
     """Test that `handle` doesn't create zones when the domain has a pull zone."""
@@ -130,11 +183,49 @@ def test_handle__existing_pull_zone(
     mock_bunny.enforce_ssl.assert_not_called()
     mock_bunny.load_free_certificate.assert_not_called()
     mock_bunny.redirect_hostname.assert_not_called()
+    mock_bunny.set_content_type.assert_not_called()
+
+
+def test_handle__invalid_configuration(
+    configuration_validation_error: ValidationError,
+    mock_bunny: Mock,
+    mock_load_config: Mock,
+    request_preview: Request,
+) -> None:
+    """Test that `handle` fails first when the configuration is invalid."""
+
+    mock_load_config.side_effect = configuration_validation_error
+
+    with raises(StepFailed) as ex:
+        handle(mock_bunny, request_preview)
+
+    assert ex.value.problem.slug is ProblemSlug.INVALID_CONFIGURATION
+    mock_bunny.get_dns_zone_by_domain.assert_not_called()
+
+
+def test_handle__invalid_configuration__unreadable(
+    mock_bunny: Mock,
+    mock_load_config: Mock,
+    request_preview: Request,
+) -> None:
+    """Test that `handle` fails when the configuration file can't be read."""
+
+    mock_load_config.side_effect = PermissionError(
+        13,
+        "Permission denied",
+        "hutch.json",
+    )
+
+    with raises(StepFailed) as ex:
+        handle(mock_bunny, request_preview)
+
+    assert ex.value.problem.slug is ProblemSlug.INVALID_CONFIGURATION
 
 
 def test_handle__nameserver_lookup_failed(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_preview: Request,
 ) -> None:
     """Test that `handle` fails when the nameserver lookup fails."""
@@ -154,7 +245,7 @@ def test_handle__nameserver_lookup_failed(
     explanation = render(ex.value.problem.explanation)
 
     expected = (
-        "hutch needs to check cariad.engineering's nameservers, but couldn't look "
+        "Hutch needs to check cariad.engineering's nameservers, but couldn't look "
         "them up.\n"
         "\n"
         "The DNS operation timed out."
@@ -167,6 +258,7 @@ def test_handle__nameserver_lookup_failed(
 def test_handle__nameservers_not_set(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_preview: Request,
 ) -> None:
     """Test that `handle` fails when the domain uses other nameservers."""
@@ -186,7 +278,7 @@ def test_handle__nameservers_not_set(
     explanation = render(ex.value.problem.explanation)
 
     expected = (
-        "hutch needs cariad.engineering to use the nameservers coco.bunny.net and "
+        "Hutch needs cariad.engineering to use the nameservers coco.bunny.net and "
         "kiki.bunny.net, but it uses ns1.example.com and ns2.example.com."
     )
 
@@ -196,6 +288,7 @@ def test_handle__nameservers_not_set(
 
 def test_handle__no_dns_zone(
     mock_bunny: Mock,
+    mock_load_config: Mock,
     request_preview: Request,
 ) -> None:
     """Test that `handle` fails when the domain has no DNS zone."""
@@ -211,6 +304,7 @@ def test_handle__no_dns_zone(
 def test_handle__no_nameservers(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_preview: Request,
 ) -> None:
     """Test that `handle` fails when the domain has no nameservers."""
@@ -233,6 +327,7 @@ def test_handle__no_nameservers(
 def test_handle__preview_new_pull_zone(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     request_preview: Request,
 ) -> None:
     """Test that `handle` doesn't create zones when previewing a new pull zone."""
@@ -257,6 +352,7 @@ def test_handle__preview_new_pull_zone(
     mock_bunny.enforce_ssl.assert_not_called()
     mock_bunny.load_free_certificate.assert_not_called()
     mock_bunny.redirect_hostname.assert_not_called()
+    mock_bunny.set_content_type.assert_not_called()
 
 
 @mark.parametrize(
@@ -270,6 +366,7 @@ def test_handle__preview_new_pull_zone(
 def test_handle__no_dns_zone_nameservers(
     mock_bunny: Mock,
     mock_get_nameservers: Mock,
+    mock_load_config: Mock,
     nameserver1: str | None,
     nameserver2: str | None,
     request_preview: Request,

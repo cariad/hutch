@@ -18,13 +18,13 @@ def nameserver_lookup_failed(domain: str, reason: str) -> Problem:
     return Problem(
         exit_code=ReturnCode.NAMESERVER_LOOKUP_FAILED,
         explanation=t"""
-            hutch needs to check {domain:domain}'s nameservers, but couldn't look them up.
+            Hutch needs to check {domain:domain}'s nameservers, but couldn't look them up.
 
             {reason}
         """,
         resolution=t"""
             1. Check your internet connection.
-            2. Run hutch again.
+            2. Run Hutch again.
             3. If it still fails, ask your domain registrar to check {domain:domain}'s nameservers.
         """,
         slug=ProblemSlug.NAMESERVER_LOOKUP_FAILED,
