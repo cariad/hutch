@@ -26,6 +26,7 @@ def expect_add_pull_zone(
         json={
             "CacheControlMaxAgeOverride": 300,
             "CacheControlPublicMaxAgeOverride": 0,
+            "CacheErrorResponses": False,
             "EnableGeoZoneAF": True,
             "EnableGeoZoneASIA": True,
             "EnableGeoZoneEU": True,

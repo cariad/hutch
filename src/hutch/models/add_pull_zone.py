@@ -14,6 +14,9 @@ class AddPullZone(BaseModel):
     CacheControlPublicMaxAgeOverride: int | None
     """Maximum browser cache age."""
 
+    CacheErrorResponses: bool | None
+    """Indicates whether or not to cache error responses."""
+
     EnableGeoZoneAF: bool | None
     """Enable edge delivery in Africa."""
 

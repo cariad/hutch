@@ -232,6 +232,7 @@ class Bunny:
                 # Don't cache in browsers by default — always check with the pull zone.
                 # Name-matching rules will override this for long-lived files.
                 CacheControlPublicMaxAgeOverride=0,
+                CacheErrorResponses=False,
                 EnableGeoZoneAF=True,
                 EnableGeoZoneASIA=True,
                 EnableGeoZoneEU=True,
