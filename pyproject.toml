@@ -43,6 +43,10 @@ fallback-version = "0.0.0"
 source = "vcs"
 
 [tool.uv]
+build-constraint-dependencies = [
+  "hatch-vcs==0.5.0",
+  "hatchling==1.33.0",
+]
 cache-keys = [
   { git = { commit = true, tags = true } },
   { file = "pyproject.toml" },

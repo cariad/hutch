@@ -1,10 +1,8 @@
 import sys
 
 from dns.exception import DNSException
-from pydantic import ValidationError
 
 from hutch.bunny import Bunny
-from hutch.configuration import load_config
 from hutch.confirmation import confirm
 from hutch.domains import (
     get_nameservers,
@@ -13,18 +11,16 @@ from hutch.domains import (
     normalize_domain,
     sort_domains,
 )
-from hutch.edge_rules import count_edge_rules
 from hutch.exceptions import BunnyError, ProblemFound
+from hutch.loading import load_configuration
 from hutch.models import DnsZone
 from hutch.planning import make_plan
 from hutch.printing import COLOR, render
 from hutch.problems import (
-    invalid_configuration,
     nameserver_lookup_failed,
     nameservers_not_set,
     no_dns_zone,
     no_dns_zone_nameservers,
-    too_many_edge_rules,
 )
 from hutch.reporting import print_failure, print_plan, print_progress
 from hutch.resources import Resources
@@ -83,19 +79,7 @@ def handle(
     """
 
     domain = normalize_domain(domain)
-
-    try:
-        configuration = load_config()
-
-    except (OSError, ValidationError) as ex:
-        raise ProblemFound(invalid_configuration(ex)) from ex
-
-    edge_rules = count_edge_rules(configuration)
-    maximum_edge_rules = configuration.maximum_edge_rules
-
-    if edge_rules > maximum_edge_rules:
-        raise ProblemFound(too_many_edge_rules(edge_rules, maximum_edge_rules))
-
+    configuration = load_configuration()
     dns_zone_domain, dns_zone = _get_closest_dns_zone(bunny, domain)
 
     if not dns_zone.Nameserver1 or not dns_zone.Nameserver2:

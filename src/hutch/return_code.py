@@ -36,3 +36,6 @@ class ReturnCode(IntEnum):
 
     NOT_CONFIRMED = 12
     """The invocation changed nothing because the user didn't confirm the changes."""
+
+    FILES_NOT_IMMUTABLE = 13
+    """The invocation failed because files would be cached for five minutes, not a year."""

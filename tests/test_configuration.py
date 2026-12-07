@@ -4,7 +4,7 @@ from pathlib import Path
 from pydantic import ValidationError
 from pytest import mark, raises
 
-from hutch.configuration import Configuration, load_config
+from hutch.configuration import Configuration, is_extension, load_config
 
 
 def test_default_maximum_edge_rules() -> None:
@@ -119,6 +119,38 @@ def test_get_immutable__default_added() -> None:
         "webp",
         "woff2",
     ]
+
+
+@mark.parametrize(
+    "value",
+    [
+        "",
+        ".css",
+        "c++",
+        "café",
+        "CSS",
+        "html~",
+        "tar.gz",
+    ],
+)
+def test_is_extension__invalid(value: str) -> None:
+    """Test that `is_extension` rejects anything but lowercase letters and digits."""
+
+    assert not is_extension(value)
+
+
+@mark.parametrize(
+    "value",
+    [
+        "css",
+        "mp4",
+        "woff2",
+    ],
+)
+def test_is_extension__valid(value: str) -> None:
+    """Test that `is_extension` accepts lowercase letters and digits."""
+
+    assert is_extension(value)
 
 
 def test_load_config(configuration_path: Path) -> None:

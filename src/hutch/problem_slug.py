@@ -7,6 +7,9 @@ class ProblemSlug(StrEnum):
     DOMAINS_IN_DIFFERENT_PULL_ZONES = "domains-in-different-pull-zones"
     """The website's two domains are hostnames of different pull zones."""
 
+    FILES_NOT_IMMUTABLE = "files-not-immutable"
+    """Files have extensions that Hutch doesn't cache for a year, and aren't ignored."""
+
     INVALID_CONFIGURATION = "invalid-configuration"
     """The configuration file couldn't be read, or doesn't describe a configuration."""
 

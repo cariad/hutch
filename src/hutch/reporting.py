@@ -101,7 +101,7 @@ def print_progress(number: int, total: int, change: PlannedChange) -> None:
 
 def print_problem(problem: Problem) -> None:
     """
-    Print a problem that prevented a deployment to stderr.
+    Print a problem that stopped Hutch to stderr.
 
     Args:
         problem: Problem.

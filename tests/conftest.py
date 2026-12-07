@@ -31,6 +31,23 @@ from tests.models import make_dns_record, make_edge_rule, make_hostname
 
 
 @fixture
+def build_directory(monkeypatch: MonkeyPatch, tmp_path: Path) -> Path:
+    """
+    An empty build directory, `build`, in a working directory with no `hutch.json`.
+
+    The path is relative to the working directory, which is a temporary directory
+    for the length of the test.
+    """
+
+    monkeypatch.chdir(tmp_path)
+
+    path = Path("build")
+    path.mkdir()
+
+    return path
+
+
+@fixture
 def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
@@ -156,6 +173,16 @@ def mock_bunny_class(monkeypatch: MonkeyPatch) -> Mock:
 
 
 @fixture
+def mock_check_immutable(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock `check_immutable` for the CLI to call instead of the real one."""
+
+    mock = Mock(return_value=ReturnCode.SUCCESS)
+    monkeypatch.setattr("hutch.cli.check_immutable", mock)
+
+    return mock
+
+
+@fixture
 def mock_confirm(monkeypatch: MonkeyPatch) -> Mock:
     """A mock confirmation for `handle` to ask, which the user confirms."""
 
@@ -197,10 +224,10 @@ def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
 
 @fixture
 def mock_load_config(monkeypatch: MonkeyPatch) -> Mock:
-    """A mock configuration loader for `handle` that gives the default configuration."""
+    """A mock configuration file loader that gives the default configuration."""
 
     mock = Mock(return_value=Configuration())
-    monkeypatch.setattr("hutch.handle.load_config", mock)
+    monkeypatch.setattr("hutch.loading.load_config", mock)
 
     return mock
 
@@ -392,6 +419,26 @@ def styles() -> Styles:
         "loud": str.upper,
         "starred": lambda value: f"*{value}*",
     }
+
+
+@fixture
+def unreadable_directory(tmp_path: Path) -> Iterator[Path]:
+    """
+    A directory with an `index.html` and a subdirectory that can't be read.
+
+    The subdirectory holds an `image.png`. It's made readable again after the
+    test, so it can be deleted.
+    """
+
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (locked / "image.png").touch()
+    (tmp_path / "index.html").touch()
+    locked.chmod(0o000)
+
+    yield tmp_path
+
+    locked.chmod(0o755)
 
 
 @fixture

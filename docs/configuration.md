@@ -23,6 +23,8 @@ These extensions are added to Hutch's [defaults](opinions.md#caching).
 
 Each extension needs two [edge rules](#edge-rules).
 
+To find files that your configuration doesn't cache for a year, [check your website's immutability](checking-immutability.md).
+
 ## Content types
 
 `content_types` sets the content type of files by their filename extension.

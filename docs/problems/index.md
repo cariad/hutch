@@ -1,6 +1,6 @@
 # Problems
 
-When a Hutch deployment fails, it'll link to one of these pages to help you solve the problem, then stop with a non-zero exit code.
+When a Hutch deployment or [immutability check](../checking-immutability.md) fails, it'll link to one of these pages to help you solve the problem, then stop with a non-zero exit code.
 
 | Problem                                                               | Exit code |
 | -                                                                     | -         |
@@ -11,5 +11,8 @@ When a Hutch deployment fails, it'll link to one of these pages to help you solv
 | [Nameserver lookup failed](nameserver-lookup-failed.md)               | 9         |
 | [Nameservers not set](nameservers-not-set.md)                         | 10        |
 | [Domains in different pull zones](domains-in-different-pull-zones.md) | 11        |
+| [Files not immutable](files-not-immutable.md)                         | 13        |
 
 Hutch also stops with exit code 12 when you [don't confirm a deployment's changes](../deploying.md#confirming-the-changes). Nothing is wrong, and nothing was changed.
+
+Only [Invalid configuration](invalid-configuration.md), [Too many edge rules](too-many-edge-rules.md), and [Files not immutable](files-not-immutable.md) stop an immutability check.

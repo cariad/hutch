@@ -1,6 +1,6 @@
 # Deploying
 
-Hutch has one command, which takes the domain of your website:
+To deploy infrastructure to host a website, give Hutch its domain:
 
 ```bash
 hutch example.com

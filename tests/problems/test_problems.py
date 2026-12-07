@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pytest import mark, param
 
 from hutch.printing import COLOR, render
@@ -5,6 +7,7 @@ from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.problems import (
     domains_in_different_pull_zones,
+    files_not_immutable,
     invalid_configuration,
     nameserver_lookup_failed,
     nameservers_not_set,
@@ -26,6 +29,12 @@ from hutch.return_code import ReturnCode
             ),
             ProblemSlug.DOMAINS_IN_DIFFERENT_PULL_ZONES,
             id="domains_in_different_pull_zones",
+        ),
+        param(
+            ReturnCode.FILES_NOT_IMMUTABLE,
+            files_not_immutable(Path("build"), {"png": (Path("cat.png"),)}),
+            ProblemSlug.FILES_NOT_IMMUTABLE,
+            id="files_not_immutable",
         ),
         param(
             ReturnCode.INVALID_CONFIGURATION,
@@ -94,6 +103,16 @@ def test_exit_code_and_slug(
                 "www.cariad.engineering",
             ),
             id="domains_in_different_pull_zones",
+        ),
+        param(
+            files_not_immutable(
+                Path("build"),
+                {
+                    "html~": (Path("index.html~"),),
+                    "png": (Path("cat.png"),),
+                },
+            ),
+            id="files_not_immutable",
         ),
         param(
             invalid_configuration(
