@@ -6,8 +6,8 @@ from hutch.printing import COLOR, render
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.problems import (
+    caching_not_accounted_for,
     domains_in_different_pull_zones,
-    files_not_immutable,
     invalid_configuration,
     nameserver_lookup_failed,
     nameservers_not_set,
@@ -22,6 +22,16 @@ from hutch.return_code import ReturnCode
     ("exit_code", "problem", "slug"),
     [
         param(
+            ReturnCode.CACHING_NOT_ACCOUNTED_FOR,
+            caching_not_accounted_for(
+                Path("build"),
+                {"png": (Path("cat.png"),)},
+                Path("hutch.json"),
+            ),
+            ProblemSlug.CACHING_NOT_ACCOUNTED_FOR,
+            id="caching_not_accounted_for",
+        ),
+        param(
             ReturnCode.DOMAINS_IN_DIFFERENT_PULL_ZONES,
             domains_in_different_pull_zones(
                 "cariad.engineering",
@@ -31,15 +41,10 @@ from hutch.return_code import ReturnCode
             id="domains_in_different_pull_zones",
         ),
         param(
-            ReturnCode.FILES_NOT_IMMUTABLE,
-            files_not_immutable(Path("build"), {"png": (Path("cat.png"),)}),
-            ProblemSlug.FILES_NOT_IMMUTABLE,
-            id="files_not_immutable",
-        ),
-        param(
             ReturnCode.INVALID_CONFIGURATION,
             invalid_configuration(
                 PermissionError(13, "Permission denied", "hutch.json"),
+                Path("hutch.json"),
             ),
             ProblemSlug.INVALID_CONFIGURATION,
             id="invalid_configuration",
@@ -77,7 +82,7 @@ from hutch.return_code import ReturnCode
         ),
         param(
             ReturnCode.TOO_MANY_EDGE_RULES,
-            too_many_edge_rules(51, 50),
+            too_many_edge_rules(51, 50, Path("hutch.json")),
             ProblemSlug.TOO_MANY_EDGE_RULES,
             id="too_many_edge_rules",
         ),
@@ -98,6 +103,17 @@ def test_exit_code_and_slug(
     "problem",
     [
         param(
+            caching_not_accounted_for(
+                Path("build"),
+                {
+                    "html~": (Path("index.html~"),),
+                    "png": (Path("cat.png"),),
+                },
+                Path("hutch.json"),
+            ),
+            id="caching_not_accounted_for",
+        ),
+        param(
             domains_in_different_pull_zones(
                 "cariad.engineering",
                 "www.cariad.engineering",
@@ -105,18 +121,9 @@ def test_exit_code_and_slug(
             id="domains_in_different_pull_zones",
         ),
         param(
-            files_not_immutable(
-                Path("build"),
-                {
-                    "html~": (Path("index.html~"),),
-                    "png": (Path("cat.png"),),
-                },
-            ),
-            id="files_not_immutable",
-        ),
-        param(
             invalid_configuration(
                 PermissionError(13, "Permission denied", "hutch.json"),
+                Path("hutch.json"),
             ),
             id="invalid_configuration",
         ),
@@ -152,7 +159,7 @@ def test_exit_code_and_slug(
             id="no_dns_zone_nameservers",
         ),
         param(
-            too_many_edge_rules(51, 50),
+            too_many_edge_rules(51, 50, Path("hutch.json")),
             id="too_many_edge_rules",
         ),
     ],

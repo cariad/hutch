@@ -1,22 +1,28 @@
-from hutch.configuration import CONFIGURATION_PATH
+from pathlib import Path
+
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.return_code import ReturnCode
 
 
-def too_many_edge_rules(count: int, maximum: int) -> Problem:
+def too_many_edge_rules(
+    count: int,
+    maximum: int,
+    configuration_path: Path,
+) -> Problem:
     """
     Make the problem of a configuration needing more edge rules than its maximum.
 
     Args:
         count: Number of edge rules the configuration needs.
         maximum: The most edge rules a pull zone is allowed.
+        configuration_path: Path to the configuration file.
 
     Returns:
         Problem.
     """
 
-    path = str(CONFIGURATION_PATH)
+    path = str(configuration_path)
 
     return Problem(
         exit_code=ReturnCode.TOO_MANY_EDGE_RULES,

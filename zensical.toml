@@ -6,7 +6,7 @@ nav = [
   { "Deploying" = "deploying.md" },
   { "Configuration" = "configuration.md" },
   { "Opinions" = "opinions.md" },
-  { "Checking immutability" = "checking-immutability.md" },
+  { "Checking caching" = "checking-caching.md" },
   { "Problems" = [
     "problems/index.md",
     { "Invalid configuration" = "problems/invalid-configuration.md" },
@@ -16,7 +16,7 @@ nav = [
     { "Nameserver lookup failed" = "problems/nameserver-lookup-failed.md" },
     { "Nameservers not set" = "problems/nameservers-not-set.md" },
     { "Domains in different pull zones" = "problems/domains-in-different-pull-zones.md" },
-    { "Files not immutable" = "problems/files-not-immutable.md" },
+    { "Caching not accounted for" = "problems/caching-not-accounted-for.md" },
   ] },
   { "Contributing" = "contributing.md" },
   { "Development setup" = "development.md" },
@@ -59,7 +59,7 @@ Documentation = [
   "deploying.md",
   "configuration.md",
   "opinions.md",
-  "checking-immutability.md",
+  "checking-caching.md",
   "contributing.md",
   "development.md",
 ]
@@ -72,7 +72,7 @@ Problems = [
   "problems/nameserver-lookup-failed.md",
   "problems/nameservers-not-set.md",
   "problems/domains-in-different-pull-zones.md",
-  "problems/files-not-immutable.md",
+  "problems/caching-not-accounted-for.md",
 ]
 
 [project.plugins.minify]

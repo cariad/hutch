@@ -3,6 +3,7 @@ from unittest.mock import ANY, Mock, call
 from ansiscape import bright_green, bright_red, yellow
 from pytest import CaptureFixture
 
+from hutch.configuration import Configuration
 from hutch.edge_rules import make_content_type_edge_rule, make_redirect_edge_rule
 from hutch.handle import handle
 from hutch.models import (
@@ -20,10 +21,9 @@ def test_handle__asks_after_reading(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     mock_print_plan: Mock,
 ) -> None:
-    """Test that `handle` reads everything from bunny.net, then prints the plan, then asks, then makes its first change."""
+    """Test that `handle` reads everything, prints the plan and asks before changing."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -39,7 +39,7 @@ def test_handle__asks_after_reading(
     order.attach_mock(mock_confirm, "confirm")
     order.attach_mock(mock_print_plan, "print_plan")
 
-    handle(mock_bunny, "cariad.engineering")
+    handle(mock_bunny, "cariad.engineering", Configuration())
 
     first_calls = order.mock_calls[:7]
 
@@ -62,9 +62,8 @@ def test_handle__declined(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` changes nothing when the user declines a new website's changes."""
+    """Test that `handle` changes nothing when the user declines a new website."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -77,7 +76,7 @@ def test_handle__declined(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "cariad.engineering")
+    return_code = handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -100,11 +99,10 @@ def test_handle__declined__drifted(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     new_storage_zone: StorageZone,
     pull_zone: PullZone,
 ) -> None:
-    """Test that `handle` changes nothing when the user declines the changes to a website that needs some."""
+    """Test that `handle` changes nothing when the user declines a website's changes."""
 
     drifted = pull_zone.model_copy(
         update={
@@ -158,7 +156,7 @@ def test_handle__declined__drifted(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "cariad.engineering")
+    return_code = handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -182,11 +180,10 @@ def test_handle__declined__flipped_to_www(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` only prints the plan when the user declines to swap a deployed website's domains."""
+    """Test that `handle` only prints the plan when the user declines a domain swap."""
 
     mock_bunny.get_dns_records.return_value = dns_records
     mock_bunny.get_dns_zone_by_domain.side_effect = [
@@ -206,7 +203,7 @@ def test_handle__declined__flipped_to_www(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "www.cariad.engineering")
+    return_code = handle(mock_bunny, "www.cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 

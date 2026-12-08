@@ -3,6 +3,7 @@ from unittest.mock import Mock, call
 from ansiscape import bright_green, bright_red, yellow
 from pytest import CaptureFixture, raises
 
+from hutch.configuration import Configuration
 from hutch.exceptions import BunnyError
 from hutch.handle import handle
 from hutch.models import DnsRecord, DnsZone, PullZone, StorageZone
@@ -15,11 +16,10 @@ def test_handle__change_failed(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` stops at a change that fails, and reports it and the changes deployed before it."""
+    """Test that `handle` stops at a failed change and reports what deployed."""
 
     mock_bunny.get_dns_records.return_value = dns_records
     mock_bunny.get_dns_zone_by_domain.side_effect = [
@@ -41,7 +41,7 @@ def test_handle__change_failed(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "www.cariad.engineering")
+    return_code = handle(mock_bunny, "www.cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -102,7 +102,6 @@ def test_handle__change_failed__first(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
@@ -125,7 +124,7 @@ def test_handle__change_failed__first(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "www.cariad.engineering")
+    return_code = handle(mock_bunny, "www.cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -180,11 +179,10 @@ def test_handle__interrupted(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` stops at a change the user interrupts, and reports it and the changes deployed before it."""
+    """Test that `handle` stops at an interrupted change and reports what deployed."""
 
     mock_bunny.get_dns_records.return_value = dns_records
     mock_bunny.get_dns_zone_by_domain.side_effect = [
@@ -206,7 +204,7 @@ def test_handle__interrupted(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "www.cariad.engineering")
+    return_code = handle(mock_bunny, "www.cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -248,9 +246,8 @@ def test_handle__read_failed(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` raises a failure to read from bunny.net, printing and asking nothing."""
+    """Test that `handle` raises a failure to read from bunny.net, asking nothing."""
 
     mock_bunny.get_dns_records.side_effect = BunnyError(message="bunny.net is unwell")
 
@@ -264,7 +261,7 @@ def test_handle__read_failed(
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
     with raises(BunnyError) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 

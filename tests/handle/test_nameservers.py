@@ -3,6 +3,7 @@ from unittest.mock import Mock, call
 from dns.exception import DNSException
 from pytest import CaptureFixture, raises
 
+from hutch.configuration import Configuration
 from hutch.exceptions import ProblemFound
 from hutch.handle import handle
 from hutch.models import DnsZone
@@ -15,7 +16,6 @@ def test_handle(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
     """Test that `handle` succeeds when the domain uses its DNS zone's nameservers."""
 
@@ -28,7 +28,7 @@ def test_handle(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "cariad.engineering")
+    return_code = handle(mock_bunny, "cariad.engineering", Configuration())
 
     expected = [call("cariad.engineering")]
 
@@ -42,7 +42,6 @@ def test_handle__nameserver_lookup_failed(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
     """Test that `handle` fails, printing nothing, when the nameserver lookup fails."""
 
@@ -56,7 +55,7 @@ def test_handle__nameserver_lookup_failed(
     mock_get_nameservers.side_effect = DNSException("The DNS operation timed out.")
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
     explanation = render(ex.value.problem.explanation)
@@ -79,9 +78,8 @@ def test_handle__nameserver_lookup_failed__subdomain(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` names the DNS zone's domain when its nameserver lookup fails."""
+    """Test that `handle` names the DNS zone's domain when nameserver lookup fails."""
 
     mock_bunny.get_dns_zone_by_domain.side_effect = [
         None,
@@ -96,7 +94,7 @@ def test_handle__nameserver_lookup_failed__subdomain(
     mock_get_nameservers.side_effect = DNSException("The DNS operation timed out.")
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "blog.cariad.engineering")
+        handle(mock_bunny, "blog.cariad.engineering", Configuration())
 
     explanation = render(ex.value.problem.explanation)
 
@@ -116,9 +114,8 @@ def test_handle__nameservers_not_set(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` fails, printing nothing, when the domain uses other nameservers."""
+    """Test that `handle` fails silently when the domain uses other nameservers."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -130,7 +127,7 @@ def test_handle__nameservers_not_set(
     mock_get_nameservers.return_value = ("ns1.example.com", "ns2.example.com")
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
     explanation = render(ex.value.problem.explanation)
@@ -154,9 +151,8 @@ def test_handle__nameservers_not_set__subdomain(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` names the DNS zone's domain when its nameservers aren't set."""
+    """Test that `handle` names the DNS zone's domain when nameservers aren't set."""
 
     mock_bunny.get_dns_zone_by_domain.side_effect = [
         None,
@@ -171,7 +167,7 @@ def test_handle__nameservers_not_set__subdomain(
     mock_get_nameservers.return_value = ("ns1.example.com", "ns2.example.com")
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "blog.cariad.engineering")
+        handle(mock_bunny, "blog.cariad.engineering", Configuration())
 
     explanation = render(ex.value.problem.explanation)
 
@@ -188,7 +184,6 @@ def test_handle__no_nameservers(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
     """Test that `handle` fails when the domain has no nameservers."""
 
@@ -202,6 +197,6 @@ def test_handle__no_nameservers(
     mock_get_nameservers.return_value = ()
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     assert ex.value.problem.slug is ProblemSlug.NAMESERVERS_NOT_SET

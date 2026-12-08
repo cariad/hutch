@@ -23,7 +23,7 @@ class ReturnCode(IntEnum):
     """The invocation failed because the domain isn't in a bunny.net DNS zone."""
 
     NO_DNS_ZONE_NAMESERVERS = 8
-    """The invocation failed because bunny.net didn't give the DNS zone's nameservers."""
+    """The invocation failed because bunny.net gave no nameservers for the DNS zone."""
 
     NAMESERVER_LOOKUP_FAILED = 9
     """The invocation failed because the domain's nameservers couldn't be looked up."""
@@ -32,10 +32,10 @@ class ReturnCode(IntEnum):
     """The invocation failed because the domain doesn't use bunny.net's nameservers."""
 
     DOMAINS_IN_DIFFERENT_PULL_ZONES = 11
-    """The invocation failed because the website's domains are in different pull zones."""
+    """The invocation failed because the website's domains are in two pull zones."""
 
     NOT_CONFIRMED = 12
     """The invocation changed nothing because the user didn't confirm the changes."""
 
-    FILES_NOT_IMMUTABLE = 13
-    """The invocation failed because files would be cached for five minutes, not a year."""
+    CACHING_NOT_ACCOUNTED_FOR = 13
+    """The invocation failed because the configuration doesn't account for files."""

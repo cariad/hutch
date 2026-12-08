@@ -3,6 +3,7 @@ import sys
 from dns.exception import DNSException
 
 from hutch.bunny import Bunny
+from hutch.configuration import Configuration
 from hutch.confirmation import confirm
 from hutch.domains import (
     get_nameservers,
@@ -12,7 +13,6 @@ from hutch.domains import (
     sort_domains,
 )
 from hutch.exceptions import BunnyError, ProblemFound
-from hutch.loading import load_configuration
 from hutch.models import DnsZone
 from hutch.planning import make_plan
 from hutch.printing import COLOR, render
@@ -33,8 +33,8 @@ def _get_closest_dns_zone(bunny: Bunny, domain: str) -> tuple[str, DnsZone]:
     """
     Get the DNS zone that holds a domain's records.
 
-    That's the closest DNS zone of the domain and the domains above it, so a DNS
-    zone for `blog.example.com` wins over one for `example.com`.
+    That's the closest DNS zone of the domain and the domains above it, so a DNS zone
+    for `blog.example.com` wins over one for `example.com`.
 
     Args:
         bunny: bunny.net API client.
@@ -57,29 +57,29 @@ def _get_closest_dns_zone(bunny: Bunny, domain: str) -> tuple[str, DnsZone]:
 def handle(
     bunny: Bunny,
     domain: str,
+    configuration: Configuration,
 ) -> ReturnCode:
     """
     Plan a website's deployment, then deploy it if the user confirms the plan.
 
-    Everything is read from bunny.net before the plan is made, and nothing is
-    changed until the user confirms it. A website that needs no changes isn't
-    asked about.
+    Everything is read from bunny.net before the plan is made, and nothing is changed
+    until the user confirms it. A website that needs no changes isn't asked about.
 
     Args:
         bunny: bunny.net API client.
         domain: The website's domain.
+        configuration: Hutch's configuration.
 
     Returns:
         Shell return code.
 
     Raises:
-        BunnyError: The bunny.net API failed or did something unexpected before
-            any change was made.
+        BunnyError: The bunny.net API failed or did something unexpected before any
+            change was made.
         ProblemFound: A problem prevents the website from being deployed.
     """
 
     domain = normalize_domain(domain)
-    configuration = load_configuration()
     dns_zone_domain, dns_zone = _get_closest_dns_zone(bunny, domain)
 
     if not dns_zone.Nameserver1 or not dns_zone.Nameserver2:

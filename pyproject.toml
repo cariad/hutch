@@ -10,6 +10,7 @@ classifiers = [
 dependencies = [
   "ansiscape>=1.2.0",
   "dnspython>=2.9.2",
+  "mosey>=0.9.0",
   "pydantic>=2.14.4",
   "requests>=2.34.2",
 ]

@@ -3,6 +3,7 @@ from unittest.mock import Mock, call
 from ansiscape import bright_green, bright_red, yellow
 from pytest import CaptureFixture, raises
 
+from hutch.configuration import Configuration
 from hutch.edge_rules import (
     make_content_type_edge_rule,
     make_immutable_edge_rules,
@@ -29,10 +30,9 @@ def test_handle__domains_in_different_pull_zones(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
 ) -> None:
-    """Test that `handle` fails, printing nothing, when the website's domains are hostnames of different pull zones."""
+    """Test that `handle` fails silently when the domains have different pull zones."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -62,7 +62,7 @@ def test_handle__domains_in_different_pull_zones(
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -84,12 +84,11 @@ def test_handle__drifted(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     new_storage_zone: StorageZone,
     pull_zone: PullZone,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `handle` plans and changes only what differs in a website that needs changes."""
+    """Test that `handle` plans and changes only what differs in a website."""
 
     drifted = pull_zone.model_copy(
         update={
@@ -141,7 +140,7 @@ def test_handle__drifted(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "cariad.engineering")
+    return_code = handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -237,11 +236,10 @@ def test_handle__flipped_to_www(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` swaps the domains of a deployed website when its `www` domain is deployed."""
+    """Test that `handle` swaps a website's domains when its `www` one is deployed."""
 
     mock_bunny.get_dns_records.return_value = dns_records
     mock_bunny.get_dns_zone_by_domain.side_effect = [
@@ -259,7 +257,7 @@ def test_handle__flipped_to_www(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "www.cariad.engineering")
+    return_code = handle(mock_bunny, "www.cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -334,10 +332,9 @@ def test_handle__new(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `handle` plans and deploys a new website, redirecting its `www` domain to it."""
+    """Test that `handle` deploys a new website and redirects its `www` domain to it."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -348,7 +345,7 @@ def test_handle__new(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "cariad.engineering")
+    return_code = handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -452,11 +449,10 @@ def test_handle__new__subdomain(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     new_pull_zone: PullZone,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `handle` deploys a new subdomain in its parent's DNS zone, with a `www` redirect."""
+    """Test that `handle` deploys a new subdomain in its parent's DNS zone."""
 
     mock_bunny.create_pull_zone.return_value = new_pull_zone.model_copy(
         update={
@@ -483,7 +479,7 @@ def test_handle__new__subdomain(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "blog.cariad.engineering")
+    return_code = handle(mock_bunny, "blog.cariad.engineering", Configuration())
 
     expected_edge_rules = [
         make_redirect_edge_rule(
@@ -539,10 +535,9 @@ def test_handle__new__www(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `handle` deploys a new `www` website, redirecting the apex domain to it."""
+    """Test that `handle` deploys a new `www` website and redirects the apex to it."""
 
     mock_bunny.get_dns_zone_by_domain.side_effect = [
         None,
@@ -556,7 +551,7 @@ def test_handle__new__www(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "www.cariad.engineering")
+    return_code = handle(mock_bunny, "www.cariad.engineering", Configuration())
 
     expected_edge_rules = [
         make_redirect_edge_rule(
@@ -608,9 +603,8 @@ def test_handle__new__www_subdomain(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` deploys a new `www` subdomain of a subdomain, redirecting the subdomain to it."""
+    """Test that `handle` deploys a `www` subdomain of a subdomain, with a redirect."""
 
     mock_bunny.get_dns_zone_by_domain.side_effect = [
         None,
@@ -625,7 +619,7 @@ def test_handle__new__www_subdomain(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    handle(mock_bunny, "www.blog.cariad.engineering")
+    handle(mock_bunny, "www.blog.cariad.engineering", Configuration())
 
     redirects = mock_bunny.add_edge_rule.call_args_list[:2]
 
@@ -663,11 +657,10 @@ def test_handle__unfinished_pull_zone(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     new_pull_zone: PullZone,
     new_storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` carries on with the pull zone that an unfinished deployment created."""
+    """Test that `handle` carries on with an unfinished deployment's pull zone."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -682,7 +675,7 @@ def test_handle__unfinished_pull_zone(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    handle(mock_bunny, "cariad.engineering")
+    handle(mock_bunny, "cariad.engineering", Configuration())
 
     expected_hostnames = [
         call(456, "cariad.engineering"),
@@ -701,11 +694,10 @@ def test_handle__unfinished_storage_zone(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     new_storage_zone: StorageZone,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `handle` carries on with the storage zone that an unfinished deployment created."""
+    """Test that `handle` carries on with an unfinished deployment's storage zone."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -718,7 +710,7 @@ def test_handle__unfinished_storage_zone(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    handle(mock_bunny, "cariad.engineering")
+    handle(mock_bunny, "cariad.engineering", Configuration())
 
     expected_pull_zones = [call("cariad.engineering", pull_zone_settings)]
 
@@ -737,11 +729,10 @@ def test_handle__up_to_date(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` changes nothing, and asks nothing, when a website needs no changes."""
+    """Test that `handle` changes and asks nothing when a website needs no changes."""
 
     mock_bunny.get_dns_records.return_value = dns_records
 
@@ -758,7 +749,7 @@ def test_handle__up_to_date(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    return_code = handle(mock_bunny, "cariad.engineering")
+    return_code = handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 

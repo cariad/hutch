@@ -4,11 +4,11 @@ from enum import StrEnum
 class ProblemSlug(StrEnum):
     """Slug of a problem's documentation page."""
 
+    CACHING_NOT_ACCOUNTED_FOR = "caching-not-accounted-for"
+    """Files have extensions that the configuration doesn't account for."""
+
     DOMAINS_IN_DIFFERENT_PULL_ZONES = "domains-in-different-pull-zones"
     """The website's two domains are hostnames of different pull zones."""
-
-    FILES_NOT_IMMUTABLE = "files-not-immutable"
-    """Files have extensions that Hutch doesn't cache for a year, and aren't ignored."""
 
     INVALID_CONFIGURATION = "invalid-configuration"
     """The configuration file couldn't be read, or doesn't describe a configuration."""

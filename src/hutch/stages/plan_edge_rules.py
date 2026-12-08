@@ -23,8 +23,8 @@ _UNKNOWN_SYSTEM_HOSTNAME = "unknown.b-cdn.net"
 """
 Stands in for the system hostname of a pull zone that doesn't exist yet.
 
-Edge rules are made with it only to plan with. They're made again, with the pull
-zone's real system hostname, before they're added.
+Edge rules are made with it only to plan with. They're made again, with the pull zone's
+real system hostname, before they're added.
 """
 
 type _Group = tuple[Template, Sequence[AddPullZoneEdgeRule]]
@@ -56,8 +56,8 @@ def _do_nothing(bunny: Bunny, resources: Resources) -> None:
     """
     Make a change that an earlier change already made.
 
-    An unwanted edge rule that another edge rule replaced in place is already
-    gone by the time its own change is made.
+    An unwanted edge rule that another edge rule replaced in place is already gone by
+    the time its own change is made.
 
     Args:
         bunny: bunny.net API client.
@@ -91,10 +91,10 @@ def _make_groups(
     """
     Make the edge rules Hutch wants a website's pull zone to have.
 
-    The same configuration and website always give the same groups in the same
-    order, with the same number of edge rules in each. Only the edge rule that
-    redirects the system hostname depends on the system hostname.
-    `count_edge_rules` counts these edge rules.
+    The same configuration and website always give the same groups in the same order,
+    with the same number of edge rules in each. Only the edge rule that redirects the
+    system hostname depends on the system hostname. `Configuration.count_edge_rules`
+    counts these edge rules.
 
     Args:
         configuration: Hutch's configuration.
@@ -158,13 +158,13 @@ def _plan_removal(
     """
     Plan the removal of an unwanted edge rule.
 
-    A replaced edge rule is still listed as removed, because it's gone once the
-    plan is deployed. The change that replaces it is what removes it.
+    A replaced edge rule is still listed as removed, because it's gone once the plan is
+    deployed. The change that replaces it is what removes it.
 
     Args:
         edge_rule: Edge rule to remove.
-        replaced: Whether another edge rule replaces the edge rule in place, so
-            it's already gone by the time this change is made.
+        replaced: Whether another edge rule replaces the edge rule in place, so it's
+            already gone by the time this change is made.
 
     Returns:
         Planned change.
@@ -193,18 +193,17 @@ def _put_edge_rules(
     """
     Put some of a group's edge rules in a website's pull zone.
 
-    The edge rules are made again with the pull zone's real system hostname,
-    which isn't known when a change is planned for a pull zone that doesn't
-    exist yet.
+    The edge rules are made again with the pull zone's real system hostname, which isn't
+    known when a change is planned for a pull zone that doesn't exist yet.
 
     Args:
         bunny: bunny.net API client.
         resources: The website's pull zone and storage zone.
         configuration: Hutch's configuration.
         group: Index of the group among the groups of edge rules Hutch wants.
-        puts: Index of each edge rule to put, within its group, with the ID of
-            the unwanted edge rule it replaces in place. An edge rule with no
-            ID to replace is added.
+        puts: Index of each edge rule to put, within its group, with the ID of the
+            unwanted edge rule it replaces in place. An edge rule with no ID to replace
+            is added.
         website: Website.
 
     Raises:
@@ -230,19 +229,19 @@ def plan_edge_rules(
     """
     Plan the changes that give a pull zone the edge rules Hutch wants, and no others.
 
-    Missing edge rules are added, and every other edge rule that bunny.net allows
-    to be deleted is removed. Unwanted redirects are removed before the redirects
-    Hutch wants are added, because an old redirect and a new one can send
-    visitors back and forth forever.
+    Missing edge rules are added, and every other edge rule that bunny.net allows to be
+    deleted is removed. Unwanted redirects are removed before the redirects Hutch wants
+    are added, because an old redirect and a new one can send visitors back and forth
+    forever.
 
-    A missing edge rule replaces an unwanted edge rule that isn't a redirect in
-    place where it can, preferring an older version of itself, so the pull zone
-    never has more edge rules than it started with or ends with, and stays under
-    bunny.net's limit. Every other unwanted edge rule is removed last, so a file
-    is never served without its edge rules.
+    A missing edge rule replaces an unwanted edge rule that isn't a redirect in place
+    where it can, preferring an older version of itself, so the pull zone never has more
+    edge rules than it started with or ends with, and stays under bunny.net's limit.
+    Every other unwanted edge rule is removed last, so a file is never served without
+    its edge rules.
 
-    A group of edge rules is one change. It's an update if every missing edge
-    rule replaces an older version of itself, and a creation otherwise.
+    A group of edge rules is one change. It's an update if every missing edge rule
+    replaces an older version of itself, and a creation otherwise.
 
     Args:
         configuration: Hutch's configuration.

@@ -3,6 +3,7 @@ from unittest.mock import Mock, call
 from ansiscape import yellow
 from pytest import CaptureFixture, mark, param, raises
 
+from hutch.configuration import Configuration
 from hutch.exceptions import ProblemFound
 from hutch.handle import handle
 from hutch.models import DnsRecord, DnsZone, PullZone, StorageZone
@@ -14,7 +15,6 @@ def test_handle__closest_dns_zone(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
     """Test that `handle` uses a subdomain's own DNS zone over its parent's."""
 
@@ -27,7 +27,7 @@ def test_handle__closest_dns_zone(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    handle(mock_bunny, "blog.cariad.engineering")
+    handle(mock_bunny, "blog.cariad.engineering", Configuration())
 
     expected = [call("blog.cariad.engineering")]
 
@@ -39,14 +39,13 @@ def test_handle__no_dns_zone(
     capsys: CaptureFixture[str],
     mock_bunny: Mock,
     mock_confirm: Mock,
-    mock_load_config: Mock,
 ) -> None:
     """Test that `handle` fails, printing nothing, when the domain has no DNS zone."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = None
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -59,14 +58,13 @@ def test_handle__no_dns_zone(
 def test_handle__no_dns_zone__subdomain(
     mock_bunny: Mock,
     mock_confirm: Mock,
-    mock_load_config: Mock,
 ) -> None:
     """Test that `handle` looks for a subdomain's DNS zone, then its parent's."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = None
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "blog.cariad.engineering")
+        handle(mock_bunny, "blog.cariad.engineering", Configuration())
 
     expected = [
         call.get_dns_zone_by_domain("blog.cariad.engineering"),
@@ -90,11 +88,10 @@ def test_handle__no_dns_zone_nameservers(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     nameserver1: str | None,
     nameserver2: str | None,
 ) -> None:
-    """Test that `handle` fails, printing nothing, when bunny.net doesn't give the DNS zone's nameservers."""
+    """Test that `handle` fails silently when bunny.net gives no nameservers."""
 
     mock_bunny.get_dns_zone_by_domain.return_value = DnsZone(
         Domain="cariad.engineering",
@@ -104,7 +101,7 @@ def test_handle__no_dns_zone_nameservers(
     )
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "cariad.engineering")
+        handle(mock_bunny, "cariad.engineering", Configuration())
 
     captured = capsys.readouterr()
 
@@ -119,9 +116,8 @@ def test_handle__no_dns_zone_nameservers__subdomain(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
 ) -> None:
-    """Test that `handle` names the DNS zone's domain when bunny.net doesn't give its nameservers."""
+    """Test that `handle` names the DNS zone's domain when it gets no nameservers."""
 
     mock_bunny.get_dns_zone_by_domain.side_effect = [
         None,
@@ -134,7 +130,7 @@ def test_handle__no_dns_zone_nameservers__subdomain(
     ]
 
     with raises(ProblemFound) as ex:
-        handle(mock_bunny, "blog.cariad.engineering")
+        handle(mock_bunny, "blog.cariad.engineering", Configuration())
 
     explanation = render(ex.value.problem.explanation)
 
@@ -153,11 +149,10 @@ def test_handle__normalises_domain(
     mock_bunny: Mock,
     mock_confirm: Mock,
     mock_get_nameservers: Mock,
-    mock_load_config: Mock,
     pull_zone: PullZone,
     storage_zone: StorageZone,
 ) -> None:
-    """Test that `handle` looks for the DNS zone of, and names, a domain in lower case without its trailing dot."""
+    """Test that `handle` uses the domain in lower case without its trailing dot."""
 
     mock_bunny.get_dns_records.return_value = dns_records
 
@@ -174,7 +169,7 @@ def test_handle__normalises_domain(
 
     mock_get_nameservers.return_value = ("coco.bunny.net", "kiki.bunny.net")
 
-    handle(mock_bunny, "Cariad.Engineering.")
+    handle(mock_bunny, "Cariad.Engineering.", Configuration())
 
     captured = capsys.readouterr()
 
