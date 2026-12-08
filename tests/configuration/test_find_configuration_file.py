@@ -45,6 +45,19 @@ def test_find_configuration_file__config_directory_over_home(
     assert path == expected
 
 
+def test_find_configuration_file__directory_skipped(working_directory: Path) -> None:
+    """Test that `find_configuration_file` skips a directory named like a file."""
+
+    Path(".config").mkdir()
+    Path(".config/hutch.json").touch()
+    Path(".hutch.json").mkdir()
+
+    path = find_configuration_file()
+    expected = Path(".config/hutch.json")
+
+    assert path == expected
+
+
 def test_find_configuration_file__home(
     home_directory: Path,
     working_directory: Path,

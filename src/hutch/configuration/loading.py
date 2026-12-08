@@ -21,7 +21,7 @@ def find_configuration_file() -> Path | None:
         for filename in CONFIGURATION_FILENAMES:
             path = directory.expanduser() / filename
 
-            if path.exists():
+            if path.is_file():
                 return path
 
     return None
