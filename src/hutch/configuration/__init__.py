@@ -6,6 +6,7 @@ from .defaults import (
     DEFAULT_MAXIMUM_EDGE_RULES,
     DEFAULT_MUTABLE,
 )
+from .initializing import initialize_configuration
 from .loading import load_configuration
 from .types import ContentType, Extension
 
@@ -18,5 +19,6 @@ __all__ = [
     "Configuration",
     "ContentType",
     "Extension",
+    "initialize_configuration",
     "load_configuration",
 ]

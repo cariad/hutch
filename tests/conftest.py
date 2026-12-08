@@ -221,6 +221,16 @@ def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
 
 
 @fixture
+def mock_init(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock `init` for the CLI to call instead of the real one."""
+
+    mock = Mock(return_value=ReturnCode.SUCCESS)
+    monkeypatch.setattr("hutch.cli.init", mock)
+
+    return mock
+
+
+@fixture
 def mock_print_plan(monkeypatch: MonkeyPatch) -> Mock:
     """A mock `print_plan` for `handle` to print its plan with, which prints nothing."""
 

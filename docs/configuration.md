@@ -10,6 +10,14 @@ To read a different file, pass its path to `--config`:
 hutch example.com --config example.hutch.json
 ```
 
+To start a configuration file with Hutch's default content types and extensions, run `--init`:
+
+```bash
+hutch --init
+```
+
+That writes `hutch.json`, or the path you pass to `--init`. If the file already exists, Hutch leaves it alone and stops with exit code 14.
+
 A change to your configuration takes effect the next time you [deploy](deploying.md). If you remove something from your configuration, the deployment removes it from your website too.
 
 ## Caching
