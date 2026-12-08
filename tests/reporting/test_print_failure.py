@@ -9,7 +9,11 @@ from hutch.reporting import print_failure
 
 
 def test_print_failure(capsys: CaptureFixture[str]) -> None:
-    """Test that `print_failure` prints the failed change and the changes deployed before it to stderr."""
+    """
+    Test that `print_failure` prints the failed change and those deployed before it.
+
+    It prints to stderr.
+    """
 
     apply = Mock()
     domain = "cariad.engineering"
@@ -60,7 +64,7 @@ def test_print_failure(capsys: CaptureFixture[str]) -> None:
 
 
 def test_print_failure__first_change(capsys: CaptureFixture[str]) -> None:
-    """Test that `print_failure` lists no deployed changes when the first change failed."""
+    """Test that `print_failure` lists no deployed changes when the first one failed."""
 
     apply = Mock()
 

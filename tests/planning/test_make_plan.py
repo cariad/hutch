@@ -91,7 +91,7 @@ def test_make_plan__new_website(
     pull_zone_settings: PullZoneSettings,
     website: Website,
 ) -> None:
-    """Test that `make_plan` plans everything, in order, for a website with nothing yet."""
+    """Test that `make_plan` plans everything, in order, for a new website."""
 
     plan = make_plan(Configuration(), website, None, None, [])
 

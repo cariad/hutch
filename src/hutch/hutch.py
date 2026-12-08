@@ -4,6 +4,7 @@ from hutch.caching import check_survey, survey_caching
 from hutch.configuration import (
     CONFIGURATION_PATH,
     Configuration,
+    find_configuration_file,
     load_configuration,
 )
 from hutch.exceptions import ProblemFound
@@ -18,16 +19,17 @@ class Hutch:
         Initialise the class.
 
         Args:
-            config_file: Path to the configuration file. `hutch.json` in the working
-                directory is loaded if omitted, and Hutch's defaults are used if that
-                doesn't exist.
+            config_file: Path to the configuration file, or leave empty to discover the
+                nearest configuration. Hutch's defaults are used if no file is found.
 
         Raises:
             FileNotFoundError: The path was given, and the file doesn't exist.
-            ProblemFound: The configuration file can't be used.
+            ProblemFound: The configuration file can't be used, or the configuration
+                needs more edge rules than a pull zone is allowed. The problem is
+                printed before this is raised.
         """
 
-        path = None if config_file is None else Path(config_file)
+        path = find_configuration_file() if config_file is None else Path(config_file)
 
         self._config_file = path or CONFIGURATION_PATH
         """Path to the configuration file."""
@@ -72,7 +74,12 @@ class Hutch:
 
     @property
     def config_file(self) -> Path:
-        """Path to the configuration file, which might not exist if it's the default."""
+        """
+        Path to the configuration file.
+
+        If no path was given and no configuration file was found, this is `hutch.json`
+        in the working directory, which doesn't exist.
+        """
 
         return self._config_file
 

@@ -17,7 +17,7 @@ def test_main(
     mock_handle: Mock,
     working_directory: Path,
 ) -> None:
-    """Test that `main` handles the domain with the defaults and returns the code."""
+    """Test that `main` deploys the domain with the defaults and returns the code."""
 
     mock_handle.return_value = ReturnCode.NOT_CONFIRMED
 

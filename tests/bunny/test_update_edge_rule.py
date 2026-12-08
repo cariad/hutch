@@ -8,7 +8,11 @@ def test_update_edge_rule(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `update_edge_rule` replaces a pull zone's edge rule, clearing what Hutch never sets."""
+    """
+    Test that `update_edge_rule` replaces a pull zone's edge rule.
+
+    Whatever Hutch never sets is cleared.
+    """
 
     requests.expect.post(
         "/pullzone/456/edgerules/addOrUpdate",

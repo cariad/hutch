@@ -92,13 +92,13 @@ def plan_hostnames(
     Plan the changes that have a pull zone serve a website's domains over HTTPS.
 
     Both domains become hostnames of the pull zone, with certificates. Only the
-    website's own domain redirects HTTP requests to HTTPS itself. The redirecting
-    domain leaves that to its redirect, so a website whose domains have swapped
-    ends up the same as a new one.
+    website's own domain redirects HTTP requests to HTTPS itself. The redirecting domain
+    leaves that to its redirect, so a website whose domains have swapped ends up the
+    same as a new one.
 
-    A hostname that's new to the pull zone has HTTPS enforced as part of
-    requesting its certificate. Enforcing HTTPS is a change of its own only for
-    a hostname the pull zone already has.
+    A hostname that's new to the pull zone has HTTPS enforced as part of requesting its
+    certificate. Enforcing HTTPS is a change of its own only for a hostname the pull
+    zone already has.
 
     Args:
         website: Website.

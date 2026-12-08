@@ -44,12 +44,12 @@ def render(template: Template, styles: Styles | None = None) -> str:
     """
     Render a template string as text.
 
-    A value's format specification names its style, so `{name:bold}` renders
-    the value of `name` with `styles["bold"]`. Values without a format
-    specification are never styled.
+    A value's format specification names its style, so `{name:bold}` renders the value
+    of `name` with `styles["bold"]`. Values without a format specification are never
+    styled.
 
-    A sequence value (other than a string) renders as a list such as "a, b, and
-    c", with each item styled on its own.
+    A sequence value (other than a string) renders as a list such as "a, b, and c", with
+    each item styled on its own.
 
     The template's indentation, and any blank lines around it, are removed.
 

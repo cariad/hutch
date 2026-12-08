@@ -18,8 +18,8 @@ class BunnyError(Exception):
 
         Args:
             cause: Exception that made the response unusable, if any.
-            message: Description of what went wrong, to use instead of describing
-                the response.
+            message: Description of what went wrong, to use instead of describing the
+                response.
             response: bunny.net's response, if any.
         """
 

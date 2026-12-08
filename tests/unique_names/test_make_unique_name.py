@@ -65,7 +65,11 @@ from hutch.unique_names import is_unique_name, make_unique_name
     ],
 )
 def test_make_unique_name(domain: str, expected: str, now: datetime) -> None:
-    """Test that `make_unique_name` joins the domain, with hyphens for dots, to a timestamp."""
+    """
+    Test that `make_unique_name` joins the domain to a timestamp.
+
+    Dots in the domain become hyphens.
+    """
 
     name = make_unique_name(domain, now)
 
@@ -109,7 +113,7 @@ def test_make_unique_name__is_unique_name() -> None:
     ],
 )
 def test_make_unique_name__similar_domains(domain: str, other: str) -> None:
-    """Test that `make_unique_name` makes a name that isn't one of a similar domain's."""
+    """Test that `make_unique_name` makes a name unlike a similar domain's."""
 
     name = make_unique_name(domain, datetime(2026, 12, 5, 12, 34, 56))
 

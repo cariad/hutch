@@ -10,7 +10,7 @@ from tests.models import make_edge_rule
 
 
 def test_match_edge_rules(edge_rules: list[PullZoneEdgeRule]) -> None:
-    """Test that `match_edge_rules` finds nothing to change when every edge rule is there."""
+    """Test that `match_edge_rules` finds no change when every edge rule is there."""
 
     wanted = [
         *make_immutable_edge_rules("woff2"),
@@ -39,7 +39,7 @@ def test_match_edge_rules(edge_rules: list[PullZoneEdgeRule]) -> None:
 
 
 def test_match_edge_rules__action_parameter_3() -> None:
-    """Test that `match_edge_rules` never matches an edge rule with a third parameter."""
+    """Test that `match_edge_rules` won't match an edge rule with a third parameter."""
 
     wanted = make_content_type_edge_rule("webmanifest", "application/manifest+json")
     existing = make_edge_rule(wanted, "guid-1", action_parameter_3="60")
@@ -209,7 +209,7 @@ def test_match_edge_rules__read_only() -> None:
 
 
 def test_match_edge_rules__stale(edge_rules: list[PullZoneEdgeRule]) -> None:
-    """Test that `match_edge_rules` doesn't want edge rules that Hutch no longer makes."""
+    """Test that `match_edge_rules` doesn't want edge rules Hutch no longer makes."""
 
     wanted = [
         make_redirect_edge_rule(

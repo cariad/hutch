@@ -5,7 +5,8 @@ class PullZoneSettings(BaseModel):
     """
     The pull zone settings that Hutch has opinions on, for the bunny.net API.
 
-    Referenced from https://bunny.net/docs/api-reference/core/pull-zone/update-pull-zone.
+    Referenced from
+    https://bunny.net/docs/api-reference/core/pull-zone/update-pull-zone.
     """
 
     CacheControlMaxAgeOverride: int | None

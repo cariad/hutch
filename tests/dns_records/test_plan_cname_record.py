@@ -178,7 +178,7 @@ def test_plan_cname_record__no_target() -> None:
 
 
 def test_plan_cname_record__no_target__other_names_and_types() -> None:
-    """Test that `plan_cname_record` leaves other names and types of record alone when there's no target yet."""
+    """Test that `plan_cname_record` leaves other records alone if there's no target."""
 
     records = [
         make_dns_record(11, "", "example.com"),
@@ -197,7 +197,11 @@ def test_plan_cname_record__no_target__other_names_and_types() -> None:
 
 
 def test_plan_cname_record__no_target__records_replaced() -> None:
-    """Test that `plan_cname_record` replaces every A, AAAA and CNAME record with the name when there's no target yet."""
+    """
+    Test that `plan_cname_record` replaces the name's records if there's no target.
+
+    Every A, AAAA and CNAME record with the name is replaced.
+    """
 
     a = make_dns_record(12, "www", "192.0.2.1", record_type=0)
     aaaa = make_dns_record(13, "www", "2001:db8::1", record_type=1)
@@ -215,7 +219,7 @@ def test_plan_cname_record__no_target__records_replaced() -> None:
 
 
 def test_plan_cname_record__none_name() -> None:
-    """Test that `plan_cname_record` treats a record with no name as the domain's own."""
+    """Test that `plan_cname_record` treats an unnamed record as the domain's own."""
 
     apex = make_dns_record(11, None, "cariad-engineering-20261205123456.b-cdn.net")
 

@@ -9,8 +9,8 @@ def get_nameservers(domain: str) -> tuple[str, ...]:
         domain: Domain name.
 
     Returns:
-        Nameservers — normalised and sorted by `sort_domains`. Empty if the
-        domain doesn't exist or has no nameservers.
+        Normalised nameservers in alphabetical order. Empty if the domain doesn't exist
+        or has no nameservers.
 
     Raises:
         DNSException: The lookup failed.
@@ -63,9 +63,8 @@ def get_possible_dns_zones(domain: str) -> tuple[str, ...]:
         domain: Domain name.
 
     Returns:
-        The normalised domain and each domain above it, closest first. The
-        top-level domain is left out, because it can't be a DNS zone in
-        bunny.net.
+        The normalised domain and each domain above it, closest first. The top-level
+        domain is left out, because it can't be a DNS zone in bunny.net.
     """
 
     labels = normalize_domain(domain).split(".")
@@ -105,9 +104,9 @@ def get_redirecting_domain(domain: str, dns_zone: str) -> str:
     """
     Get the domain that redirects to a website's domain.
 
-    If the website's record name in its DNS zone starts with `www`, the
-    redirecting domain is the website's domain without it. Otherwise, it's the
-    website's domain with `www.` added.
+    If the website's record name in its DNS zone starts with `www`, the redirecting
+    domain is the website's domain without it. Otherwise, it's the website's domain with
+    `www.` added.
 
     Args:
         domain: Domain of the website.

@@ -5,7 +5,8 @@ class PullZoneEdgeRuleTrigger(BaseModel):
     """
     A pull zone edge rule's trigger for the bunny.net API.
 
-    Referenced from https://bunny.net/docs/api-reference/core/pull-zone/addupdate-edge-rule.
+    Referenced from
+    https://bunny.net/docs/api-reference/core/pull-zone/addupdate-edge-rule.
     """
 
     PatternMatches: list[str] | None

@@ -18,7 +18,11 @@ def test_plan_dns_records(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` plans nothing when both domains point at the pull zone."""
+    """
+    Test that `plan_dns_records` plans nothing when both domains are right.
+
+    Both domains already point at the pull zone.
+    """
 
     plan = plan_dns_records(website, pull_zone, dns_records)
 
@@ -36,7 +40,11 @@ def test_plan_dns_records__accelerated(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` replaces an accelerated CNAME record with an unaccelerated one."""
+    """
+    Test that `plan_dns_records` replaces an accelerated CNAME record.
+
+    It's replaced with an unaccelerated one.
+    """
 
     records = [
         make_dns_record(
@@ -79,7 +87,11 @@ def test_plan_dns_records__conflicts(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` removes each domain's conflicting records before creating its CNAME record."""
+    """
+    Test that `plan_dns_records` removes conflicting records first.
+
+    Each domain's conflicting records are removed before its CNAME record is created.
+    """
 
     records = [
         make_dns_record(24, "www", "example.com"),
@@ -131,7 +143,11 @@ def test_plan_dns_records__copy(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` removes a copy of a CNAME record without creating another."""
+    """
+    Test that `plan_dns_records` removes a duplicate CNAME record.
+
+    No other CNAME record is created.
+    """
 
     records = [
         make_dns_record(13, "", "Cariad-Engineering-20261205123456.b-cdn.net."),
@@ -198,7 +214,11 @@ def test_plan_dns_records__no_pull_zone(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` points both domains at the pull zone that exists by the time the records are created."""
+    """
+    Test that `plan_dns_records` points both domains at a new pull zone.
+
+    The pull zone exists by the time the records are created.
+    """
 
     plan = plan_dns_records(website, None, [])
 
@@ -235,7 +255,11 @@ def test_plan_dns_records__no_pull_zone__not_created(
     mock_bunny: Mock,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` plans changes that fail without calling bunny.net when the pull zone still doesn't exist."""
+    """
+    Test that `plan_dns_records` plans changes that fail without a pull zone.
+
+    They fail without calling bunny.net when the pull zone still doesn't exist.
+    """
 
     plan = plan_dns_records(website, None, [])
 
@@ -253,7 +277,11 @@ def test_plan_dns_records__no_pull_zone__records(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` removes every A, AAAA and CNAME record from both domains when there's no pull zone."""
+    """
+    Test that `plan_dns_records` removes both domains' records with no pull zone.
+
+    Every A, AAAA and CNAME record is removed from both domains.
+    """
 
     records = [
         *dns_records,
@@ -324,7 +352,11 @@ def test_plan_dns_records__no_value(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_dns_records` removes a CNAME record that has no value, and leaves the value out of the change's text."""
+    """
+    Test that `plan_dns_records` removes a CNAME record that has no value.
+
+    The value is left out of the change's text.
+    """
 
     records = [
         *dns_records,
@@ -354,7 +386,11 @@ def test_plan_dns_records__www(
     resources: Resources,
     website_www: Website,
 ) -> None:
-    """Test that `plan_dns_records` points a `www` website's domain first, then its redirecting domain."""
+    """
+    Test that `plan_dns_records` points a `www` website's domain first.
+
+    Its redirecting domain is pointed after it.
+    """
 
     plan = plan_dns_records(website_www, new_pull_zone, [])
 

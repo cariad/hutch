@@ -9,7 +9,7 @@ def test_load_free_certificate(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `load_free_certificate` requests a normalised hostname's certificate."""
+    """Test that `load_free_certificate` loads a normalised hostname's certificate."""
 
     requests.expect.get(
         "/pullzone/loadFreeCertificate",

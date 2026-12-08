@@ -130,6 +130,20 @@ def test_load_configuration__extra_key(configuration_path: Path) -> None:
         load_configuration(configuration_path)
 
 
+def test_load_configuration__found(
+    build_directory: Path,
+    home_directory: Path,
+) -> None:
+    """Test that `load_configuration` finds `~/.hutch.json` without a path."""
+
+    (home_directory / ".hutch.json").write_text('{"maximum_edge_rules": 100}')
+
+    configuration = load_configuration()
+    expected = Configuration(maximum_edge_rules=100)
+
+    assert configuration == expected
+
+
 def test_load_configuration__immutable(configuration_path: Path) -> None:
     """Test that `load_configuration` loads the extensions of immutable files."""
 
@@ -289,7 +303,7 @@ def test_load_configuration__missing(configuration_path: Path) -> None:
 
 
 def test_load_configuration__missing_default(build_directory: Path) -> None:
-    """Test that `load_configuration` gives defaults without a path or `hutch.json`."""
+    """Test that `load_configuration` gives defaults with no file to load."""
 
     configuration = load_configuration()
     expected = Configuration()

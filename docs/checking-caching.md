@@ -14,7 +14,7 @@ Pass your website's build directory to `--check-caching`:
 hutch --check-caching build
 ```
 
-Hutch reads `hutch.json` from the working directory, just like a deployment does, and looks for files with extensions that your configuration doesn't account for. If it finds any, it lists them by extension, naming up to three of each, and stops with [exit code 13](problems/caching-not-accounted-for.md).
+Hutch [finds its configuration file](configuration.md) just like a deployment does, and looks for files with extensions that your configuration doesn't account for. If it finds any, it lists them by extension, naming up to three of each, and stops with [exit code 13](problems/caching-not-accounted-for.md).
 
 To read a different configuration file, pass its path to `--config`:
 
@@ -57,7 +57,7 @@ except CachingNotAccountedFor:
     raise SystemExit(1)
 ```
 
-`config_file` is optional. Without it, Hutch reads `hutch.json` from the working directory, and uses its defaults if that file doesn't exist. If you do pass a path, and the file doesn't exist, `Hutch` raises `FileNotFoundError`.
+`config_file` is optional. Without it, Hutch [finds its configuration file](configuration.md), and uses its defaults if it doesn't find one. If you do pass a path, and the file doesn't exist, `Hutch` raises `FileNotFoundError`.
 
 ## What the check looks at
 

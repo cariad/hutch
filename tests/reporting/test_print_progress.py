@@ -9,7 +9,11 @@ from hutch.reporting import print_progress
 
 
 def test_print_progress(capsys: CaptureFixture[str]) -> None:
-    """Test that `print_progress` prints the change about to be made, and its position in the plan, to stderr."""
+    """
+    Test that `print_progress` prints the next change and its position in the plan.
+
+    It prints to stderr.
+    """
 
     apply = Mock()
     domain = "cariad.engineering"

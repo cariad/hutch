@@ -19,7 +19,7 @@ class PullZones(Connection):
 
     def _get_pull_zones(self, search: str | None = None) -> Iterator[PullZone]:
         """
-        Get pull zones, a page at a time.
+        Get pull zones.
 
         Args:
             search: Term to search for. Every pull zone is got if omitted.

@@ -8,7 +8,7 @@ def test_put(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `put` passes the URL, headers and body and fits the model."""
+    """Test that `put` sends the URL, headers and body and fits the model."""
 
     requests.expect.put(
         "/dnszone/123/records",

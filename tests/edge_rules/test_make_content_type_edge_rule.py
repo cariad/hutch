@@ -2,7 +2,11 @@ from hutch.edge_rules import make_content_type_edge_rule
 
 
 def test_make_content_type_edge_rule() -> None:
-    """Test that `make_content_type_edge_rule` sets the content type of all but 404 responses."""
+    """
+    Test that `make_content_type_edge_rule` sets the content type of responses.
+
+    It sets the content type of every response but a 404.
+    """
 
     edge_rule = make_content_type_edge_rule(
         "webmanifest",

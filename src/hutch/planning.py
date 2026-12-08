@@ -23,8 +23,8 @@ def make_plan(
     """
     Plan every change that makes a website what Hutch wants it to be.
 
-    Planning reads and changes nothing in bunny.net. The plan is made only from
-    what's passed in.
+    Planning reads and changes nothing in bunny.net. The plan is made only from what's
+    passed in.
 
     Args:
         configuration: Hutch's configuration.
@@ -34,8 +34,8 @@ def make_plan(
         records: Every record in the website's DNS zone.
 
     Returns:
-        Planned changes, in the order to make them. Empty if the website is
-        already what Hutch wants it to be.
+        Planned changes, in the order to make them. Empty if the website is already what
+        Hutch wants it to be.
     """
 
     return (

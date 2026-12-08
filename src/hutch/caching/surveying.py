@@ -11,9 +11,7 @@ from hutch.reporting import print_problem
 from .caching_survey import CachingSurvey
 
 WALKER = Mosey().build()
-"""
-Directory walker that finds every file, hidden ones included.
-"""
+"""Directory walker that finds every file, hidden ones included."""
 
 
 def check_survey(

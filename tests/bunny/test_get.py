@@ -15,11 +15,7 @@ def test_get(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """
-    Test that `get` makes the request and fits the response to the model.
-
-    The URL, headers and parameters are passed to the GET function.
-    """
+    """Test that `get` sends the URL, headers and parameters and fits the model."""
 
     body: dict[str, bool | int | str] = {
         "Domain": "example.com",

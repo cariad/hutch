@@ -1,5 +1,7 @@
 from .configuration import Configuration
 from .defaults import (
+    CONFIGURATION_DIRECTORIES,
+    CONFIGURATION_FILENAMES,
     CONFIGURATION_PATH,
     DEFAULT_CONTENT_TYPES,
     DEFAULT_IMMUTABLE,
@@ -7,10 +9,12 @@ from .defaults import (
     DEFAULT_MUTABLE,
 )
 from .initializing import initialize_configuration
-from .loading import load_configuration
+from .loading import find_configuration_file, load_configuration
 from .types import ContentType, Extension
 
 __all__ = [
+    "CONFIGURATION_DIRECTORIES",
+    "CONFIGURATION_FILENAMES",
     "CONFIGURATION_PATH",
     "DEFAULT_CONTENT_TYPES",
     "DEFAULT_IMMUTABLE",
@@ -19,6 +23,7 @@ __all__ = [
     "Configuration",
     "ContentType",
     "Extension",
+    "find_configuration_file",
     "initialize_configuration",
     "load_configuration",
 ]

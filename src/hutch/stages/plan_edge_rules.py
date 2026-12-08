@@ -56,13 +56,13 @@ def _do_nothing(bunny: Bunny, resources: Resources) -> None:
     """
     Make a change that an earlier change already made.
 
-    An unwanted edge rule that another edge rule replaced in place is already gone by
-    the time its own change is made.
-
     Args:
         bunny: bunny.net API client.
         resources: The website's pull zone and storage zone.
     """
+
+    # An unwanted edge rule that another edge rule replaced in place is already gone by
+    # the time its own change is made.
 
 
 def _is_older_version(
@@ -93,8 +93,7 @@ def _make_groups(
 
     The same configuration and website always give the same groups in the same order,
     with the same number of edge rules in each. Only the edge rule that redirects the
-    system hostname depends on the system hostname. `Configuration.count_edge_rules`
-    counts these edge rules.
+    system hostname depends on the system hostname.
 
     Args:
         configuration: Hutch's configuration.
@@ -104,6 +103,9 @@ def _make_groups(
     Returns:
         Edge rules, grouped by what they do together, in the order to add them.
     """
+
+    # `Configuration.count_edge_rules` counts these edge rules, so it has to change when
+    # they do.
 
     domain = website.domain
     redirecting_domain = website.redirecting_domain
@@ -193,9 +195,6 @@ def _put_edge_rules(
     """
     Put some of a group's edge rules in a website's pull zone.
 
-    The edge rules are made again with the pull zone's real system hostname, which isn't
-    known when a change is planned for a pull zone that doesn't exist yet.
-
     Args:
         bunny: bunny.net API client.
         resources: The website's pull zone and storage zone.
@@ -210,6 +209,8 @@ def _put_edge_rules(
         BunnyError: The bunny.net API failed or did something unexpected.
     """
 
+    # The edge rules are made again with the pull zone's real system hostname, which
+    # isn't known when a change is planned for a pull zone that doesn't exist yet.
     pull_zone = resources.get_pull_zone()
     groups = _make_groups(configuration, website, get_system_hostname(pull_zone))
     _, edge_rules = groups[group]

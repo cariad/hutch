@@ -1,6 +1,17 @@
 # Configuration
 
-Hutch reads its configuration from `hutch.json` in the directory you run it in.
+Hutch looks for configuration with these names in these locations:
+
+Filenames:
+
+1. `hutch.json`
+1. `.hutch.json`
+
+Directories:
+
+1. The directory you run Hutch in
+1. `.config` in that directory
+1. Your home directory
 
 The file is optional. Without it, Hutch uses its defaults, which are explained in [Opinions](opinions.md).
 

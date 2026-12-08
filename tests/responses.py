@@ -223,9 +223,9 @@ def make_pull_zone(
     """
     Make a pull zone with one hostname as the bunny.net API describes it.
 
-    The pull zone has Hutch's settings and storage zone 123 as its origin, and no
-    edge rules. Its hostname is a custom one, without a certificate, that doesn't
-    redirect HTTP requests to HTTPS.
+    The pull zone has Hutch's settings and storage zone 123 as its origin, and no edge
+    rules. Its hostname is a custom one, without a certificate, that doesn't redirect
+    HTTP requests to HTTPS.
 
     Args:
         hostname: Hostname.

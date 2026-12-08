@@ -21,7 +21,7 @@ def test_has_custom_hostname__empty(pull_zone: PullZone) -> None:
 
 
 def test_has_custom_hostname__no_hostnames(pull_zone: PullZone) -> None:
-    """Test that `has_custom_hostname` finds none when the pull zone has no hostnames."""
+    """Test that `has_custom_hostname` finds none when the pull zone lacks hostnames."""
 
     pull_zone = pull_zone.model_copy(
         update={

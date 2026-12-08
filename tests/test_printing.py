@@ -62,7 +62,11 @@ def test_render__no_styles() -> None:
 
 
 def test_render__sequence(styles: Styles) -> None:
-    """Test that `render` renders a sequence as a list, styling each item but not the joins."""
+    """
+    Test that `render` renders a sequence as a list.
+
+    It styles each item but not the joins between them.
+    """
 
     nameservers = (
         "coco.bunny.net",

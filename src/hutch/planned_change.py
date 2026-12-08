@@ -15,8 +15,8 @@ class PlannedChange:
     """
     Makes the change.
 
-    Takes the bunny.net API client, and the website's pull zone and storage zone
-    as they are when the change is made.
+    Takes the bunny.net API client, and the website's pull zone and storage zone as they
+    are when the change is made.
     """
 
     kind: Change

@@ -5,7 +5,8 @@ class StorageZone(BaseModel):
     """
     A storage zone from the bunny.net API.
 
-    Referenced from https://bunny.net/docs/api-reference/core/storage-zone/get-storage-zone.
+    Referenced from
+    https://bunny.net/docs/api-reference/core/storage-zone/get-storage-zone.
     """
 
     Custom404FilePath: str | None

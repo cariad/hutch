@@ -22,8 +22,11 @@ class Connection:
         Initialise the connection.
 
         Args:
-            api_key: bunny.net API key. Read from the `BUNNY_API_KEY`
-                environment variable if omitted.
+            api_key: bunny.net API key. Read from the `BUNNY_API_KEY` environment
+                variable if omitted.
+
+        Raises:
+            NoApiKey: No API key was passed or set in the environment.
         """
 
         api_key = api_key or environ.get("BUNNY_API_KEY")
@@ -122,8 +125,7 @@ class Connection:
         Args:
             method: HTTP method.
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to. If omitted, the
-                response is expected to have no body and is not read.
+            model: Pydantic model to fit the response to, or omit to ignore the body.
             body: Body to send.
             params: Query parameters.
             timeout: Seconds to wait for bunny.net to respond.
@@ -218,8 +220,7 @@ class Connection:
 
         Args:
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to. If omitted, the
-                response's body is not read.
+            model: Pydantic model to fit the response to, or omit to ignore the body.
             params: Query parameters.
             timeout: Seconds to wait for bunny.net to respond.
 
@@ -279,8 +280,7 @@ class Connection:
 
         Args:
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to. If omitted, the
-                response is expected to have no body and is not read.
+            model: Pydantic model to fit the response to, or omit to ignore the body.
             body: Body to post.
 
         Returns:
@@ -324,8 +324,7 @@ class Connection:
 
         Args:
             path: Path to the endpoint.
-            model: Pydantic model to fit the response to. If omitted, the
-                response is expected to have no body and is not read.
+            model: Pydantic model to fit the response to, or omit to ignore the body.
             body: Body to put.
 
         Returns:
