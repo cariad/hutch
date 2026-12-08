@@ -18,15 +18,15 @@ class Configuration(BaseModel):
     """
     Content types to serve files with, by filename extension.
 
-    These are in addition to `DEFAULT_CONTENT_TYPES`, and win over them.
+    These are in addition to Hutch's default content types, and win over them.
     """
 
     immutable: set[Extension] | None = None
     """
     Filename extensions of immutable files, which are cached for a year.
 
-    These replace `DEFAULT_IMMUTABLE`, which is used when this is omitted. An empty set
-    means that no files are immutable.
+    These replace Hutch's default extensions, which are used when this is omitted. An
+    empty set means that no files are immutable.
     """
 
     maximum_edge_rules: PositiveInt = DEFAULT_MAXIMUM_EDGE_RULES
@@ -40,9 +40,9 @@ class Configuration(BaseModel):
     """
     Filename extensions of mutable files, which the caching check passes.
 
-    Mutable files are meant to be cached for five minutes. These replace
-    `DEFAULT_MUTABLE`, which is used when this is omitted. An empty set means that no
-    files are mutable.
+    Mutable files are meant to be cached for five minutes. These replace Hutch's default
+    extensions, which are used when this is omitted. An empty set means that no files
+    are mutable.
     """
 
     def count_edge_rules(self) -> int:

@@ -62,8 +62,8 @@ def handle(
     """
     Plan a website's deployment, then deploy it if the user confirms the plan.
 
-    Everything is read from bunny.net before the plan is made, and nothing is changed
-    until the user confirms it. A website that needs no changes isn't asked about.
+    Nothing in bunny.net is changed until the user confirms the plan. A website that
+    needs no changes isn't asked about.
 
     Args:
         bunny: bunny.net API client.

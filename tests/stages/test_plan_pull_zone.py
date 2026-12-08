@@ -63,7 +63,7 @@ def test_plan_pull_zone__no_pull_zone(
     storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_pull_zone` plans a new pull zone with the settings Hutch wants."""
+    """Test that `plan_pull_zone` plans a new pull zone with Hutch's settings."""
 
     resources.pull_zone = None
 
@@ -94,7 +94,11 @@ def test_plan_pull_zone__no_pull_zone_created_wrong(
     storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_pull_zone` plans to update a new pull zone that bunny.net creates with a wrong setting."""
+    """
+    Test that `plan_pull_zone` plans to fix a new pull zone's wrong setting.
+
+    bunny.net creates the pull zone with a setting Hutch doesn't want.
+    """
 
     created_pull_zone = new_pull_zone.model_copy(
         update={
@@ -132,7 +136,11 @@ def test_plan_pull_zone__no_pull_zone_or_storage_zone(
     pull_zone_settings: PullZoneSettings,
     website: Website,
 ) -> None:
-    """Test that `plan_pull_zone` plans a new pull zone whose origin is the storage zone created before it."""
+    """
+    Test that `plan_pull_zone` plans a new pull zone with a new origin.
+
+    Its origin is the storage zone created before it.
+    """
 
     created_pull_zone = new_pull_zone.model_copy(update={"StorageZoneId": 124})
     created_storage_zone = new_storage_zone.model_copy(update={"Id": 124})
@@ -171,7 +179,11 @@ def test_plan_pull_zone__no_storage_zone(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_pull_zone` plans to make the storage zone created before it the origin of a pull zone."""
+    """
+    Test that `plan_pull_zone` plans to give a pull zone a new origin.
+
+    The origin is the storage zone created before it.
+    """
 
     created_storage_zone = new_storage_zone.model_copy(update={"Id": 124})
 
@@ -207,7 +219,11 @@ def test_plan_pull_zone__wrong_origin(
     storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_pull_zone` plans to make the storage zone the origin of a pull zone with another."""
+    """
+    Test that `plan_pull_zone` plans to replace a pull zone's origin.
+
+    The pull zone's other origin is replaced with the storage zone.
+    """
 
     other_storage_zone = storage_zone.model_copy(update={"Id": 124})
 
@@ -241,7 +257,7 @@ def test_plan_pull_zone__wrong_settings(
     storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_pull_zone` plans to reset a pull zone whose settings aren't what Hutch wants."""
+    """Test that `plan_pull_zone` plans to reset a pull zone's wrong settings."""
 
     wrong_pull_zone = pull_zone.model_copy(
         update={

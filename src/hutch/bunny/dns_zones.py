@@ -23,8 +23,8 @@ class DnsZones(Connection):
 
         Args:
             dns_zone_id: ID of the DNS zone.
-            name: Record name, relative to the DNS zone's domain. Empty for the
-                domain itself.
+            name: Record name, relative to the DNS zone's domain. Empty for the domain
+                itself.
             value: Domain the record points at.
 
         Raises:

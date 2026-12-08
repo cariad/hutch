@@ -17,7 +17,11 @@ def test_find_pull_zone_and_storage_zone(
     storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` gets the website's pull zone afresh, with its origin."""
+    """
+    Test that `find_pull_zone_and_storage_zone` gets the pull zone afresh.
+
+    Its origin storage zone is found with it.
+    """
 
     # The listed pull zone is out of date: it has the hostnames but nothing else.
     listed = new_pull_zone.model_copy(update={"Hostnames": pull_zone.Hostnames})
@@ -43,7 +47,11 @@ def test_find_pull_zone_and_storage_zone__different_pull_zones(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` fails when the domains are hostnames of different pull zones."""
+    """
+    Test that `find_pull_zone_and_storage_zone` fails for domains in two pull zones.
+
+    The domains are hostnames of different pull zones.
+    """
 
     mock_bunny.list_pull_zones.return_value = [
         new_pull_zone.model_copy(
@@ -76,7 +84,11 @@ def test_find_pull_zone_and_storage_zone__newest_unfinished_pull_zone(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` chooses the newest pull zone of unfinished deployments."""
+    """
+    Test that `find_pull_zone_and_storage_zone` chooses the newest pull zone.
+
+    It's the newest that an unfinished deployment created.
+    """
 
     newest = new_pull_zone.model_copy(
         update={
@@ -105,7 +117,11 @@ def test_find_pull_zone_and_storage_zone__newest_unfinished_storage_zone(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` chooses the newest storage zone of unfinished deployments."""
+    """
+    Test that `find_pull_zone_and_storage_zone` chooses the newest storage zone.
+
+    It's the newest that an unfinished deployment created.
+    """
 
     newest = new_storage_zone.model_copy(
         update={
@@ -125,7 +141,7 @@ def test_find_pull_zone_and_storage_zone__nothing(
     mock_bunny: Mock,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds nothing in an empty bunny.net account."""
+    """Test that `find_pull_zone_and_storage_zone` finds nothing in an empty account."""
 
     actual = find_pull_zone_and_storage_zone(mock_bunny, website)
 
@@ -143,7 +159,11 @@ def test_find_pull_zone_and_storage_zone__origin_not_listed(
     pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds no storage zone when the pull zone's origin is gone."""
+    """
+    Test that `find_pull_zone_and_storage_zone` finds no storage zone.
+
+    The pull zone's origin is gone.
+    """
 
     mock_bunny.get_pull_zone.return_value = pull_zone
     mock_bunny.list_pull_zones.return_value = [pull_zone]
@@ -166,7 +186,7 @@ def test_find_pull_zone_and_storage_zone__origin_with_any_name(
     pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds the pull zone's origin whatever its name."""
+    """Test that `find_pull_zone_and_storage_zone` finds the origin by any name."""
 
     origin = StorageZone(
         Custom404FilePath=None,
@@ -197,7 +217,11 @@ def test_find_pull_zone_and_storage_zone__other_websites(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` ignores other websites' pull zones and storage zones."""
+    """
+    Test that `find_pull_zone_and_storage_zone` ignores other websites' resources.
+
+    Other websites' pull zones and storage zones are left alone.
+    """
 
     mock_bunny.list_pull_zones.return_value = [
         new_pull_zone.model_copy(
@@ -255,7 +279,11 @@ def test_find_pull_zone_and_storage_zone__redirecting_domain(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds a pull zone by the redirecting domain in any letter case."""
+    """
+    Test that `find_pull_zone_and_storage_zone` ignores letter case.
+
+    A pull zone is found by its redirecting domain in any letter case.
+    """
 
     serving = new_pull_zone.model_copy(
         update={
@@ -278,7 +306,11 @@ def test_find_pull_zone_and_storage_zone__serving_before_unfinished(
     pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` chooses the pull zone with the hostnames over a newer unfinished one."""
+    """
+    Test that `find_pull_zone_and_storage_zone` prefers a pull zone with hostnames.
+
+    It's chosen over a newer unfinished pull zone.
+    """
 
     unfinished = new_pull_zone.model_copy(
         update={
@@ -305,7 +337,11 @@ def test_find_pull_zone_and_storage_zone__unfinished(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds what an unfinished deployment created."""
+    """
+    Test that `find_pull_zone_and_storage_zone` finds an unfinished deployment.
+
+    The pull zone and storage zone that the deployment created are found.
+    """
 
     mock_bunny.get_pull_zone.return_value = new_pull_zone
     mock_bunny.list_pull_zones.return_value = [new_pull_zone]
@@ -329,7 +365,11 @@ def test_find_pull_zone_and_storage_zone__unfinished_for_redirecting_domain(
     new_storage_zone: StorageZone,
     website_www: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds what was created for the redirecting domain."""
+    """
+    Test that `find_pull_zone_and_storage_zone` searches the redirecting domain too.
+
+    The pull zone and storage zone created for the redirecting domain are found.
+    """
 
     mock_bunny.get_pull_zone.return_value = new_pull_zone
     mock_bunny.list_pull_zones.return_value = [new_pull_zone]
@@ -345,7 +385,11 @@ def test_find_pull_zone_and_storage_zone__unfinished_pull_zone_without_hostnames
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` finds an unfinished pull zone that lists no hostnames."""
+    """
+    Test that `find_pull_zone_and_storage_zone` finds a pull zone with no hostnames.
+
+    An unfinished pull zone that lists no hostnames is found.
+    """
 
     unfinished = new_pull_zone.model_copy(update={"Hostnames": None})
 
@@ -363,7 +407,11 @@ def test_find_pull_zone_and_storage_zone__unique_name_with_other_hostname(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `find_pull_zone_and_storage_zone` ignores a pull zone that serves another website, and its origin."""
+    """
+    Test that `find_pull_zone_and_storage_zone` ignores another website's pull zone.
+
+    The pull zone's origin is ignored too.
+    """
 
     mock_bunny.list_pull_zones.return_value = [
         new_pull_zone.model_copy(

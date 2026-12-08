@@ -30,7 +30,7 @@ def test_choose_storage_zone__linked_not_adopted(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `choose_storage_zone` leaves a storage zone that is any pull zone's origin."""
+    """Test that `choose_storage_zone` leaves another website's origin storage zone."""
 
     other = new_pull_zone.model_copy(update={"Name": "example"})
 
@@ -49,7 +49,7 @@ def test_choose_storage_zone__missing_origin(
     pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `choose_storage_zone` adopts an unfinished one when the origin is missing."""
+    """Test that `choose_storage_zone` adopts an unfinished one if the origin's gone."""
 
     unfinished = new_storage_zone.model_copy(update={"Id": 789})
 
@@ -83,7 +83,7 @@ def test_choose_storage_zone__newest(
 
 
 def test_choose_storage_zone__none(website: Website) -> None:
-    """Test that `choose_storage_zone` chooses nothing when there are no storage zones."""
+    """Test that `choose_storage_zone` chooses nothing when no storage zones exist."""
 
     chosen = choose_storage_zone(None, [], [], website)
 
@@ -127,7 +127,7 @@ def test_choose_storage_zone__unfinished(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `choose_storage_zone` adopts an unfinished storage zone for either domain."""
+    """Test that `choose_storage_zone` adopts an unfinished one for either domain."""
 
     unfinished = new_storage_zone.model_copy(update={"Name": name})
 

@@ -8,7 +8,7 @@ def test_post(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `post` passes the URL, headers and body and fits the model."""
+    """Test that `post` sends the URL, headers and body and fits the model."""
 
     requests.expect.post(
         "/dnszone",

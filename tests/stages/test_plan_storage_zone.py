@@ -31,7 +31,7 @@ def test_plan_storage_zone__no_404_page(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_storage_zone` plans the 404 page of a storage zone without one."""
+    """Test that `plan_storage_zone` plans a 404 page for a storage zone."""
 
     resources.storage_zone = new_storage_zone
 
@@ -62,7 +62,7 @@ def test_plan_storage_zone__no_storage_zone(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_storage_zone` plans a new storage zone that sets its own 404 page."""
+    """Test that `plan_storage_zone` plans a new storage zone with a 404 page."""
 
     plan = plan_storage_zone(website, None)
 

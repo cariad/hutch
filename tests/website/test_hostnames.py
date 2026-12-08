@@ -13,7 +13,7 @@ def test_hostnames(website: Website) -> None:
 
 
 def test_hostnames__www(website_www: Website) -> None:
-    """Test that `hostnames` gives a `www` domain first when the website is served there."""
+    """Test that `hostnames` gives a `www` domain first when it's the website's."""
 
     expected = (
         "www.cariad.engineering",

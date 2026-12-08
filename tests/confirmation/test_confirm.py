@@ -68,7 +68,7 @@ def test_confirm__interrupted(
     capsys: CaptureFixture[str],
     monkeypatch: MonkeyPatch,
 ) -> None:
-    """Test that `confirm` declines and ends the question's line when the user interrupts."""
+    """Test that `confirm` declines and ends the question's line when interrupted."""
 
     monkeypatch.setattr("builtins.input", Mock(side_effect=KeyboardInterrupt))
 

@@ -11,16 +11,16 @@ def find_pull_zone_and_storage_zone(
     """
     Find the pull zone and storage zone that a website already has.
 
-    That includes any that an unfinished deployment created, so the deployment
-    carries on from where it stopped.
+    That includes any that an unfinished deployment created, so the deployment carries
+    on from where it stopped.
 
     Args:
         bunny: bunny.net API client.
         website: Website.
 
     Returns:
-        The website's pull zone and storage zone. Each is `None` if the website
-        doesn't have one yet.
+        The website's pull zone and storage zone. Each is `None` if the website doesn't
+        have one yet.
 
     Raises:
         BunnyError: The bunny.net API failed or did something unexpected.

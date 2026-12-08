@@ -7,7 +7,8 @@ class AddPullZoneEdgeRule(BaseModel):
     """
     An edge rule to add to a pull zone via the bunny.net API.
 
-    Referenced from https://bunny.net/docs/api-reference/core/pull-zone/addupdate-edge-rule.
+    Referenced from
+    https://bunny.net/docs/api-reference/core/pull-zone/addupdate-edge-rule.
     """
 
     ActionParameter1: str | None

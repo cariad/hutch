@@ -2,7 +2,11 @@ from hutch.edge_rules import make_redirect_edge_rule
 
 
 def test_make_redirect_edge_rule() -> None:
-    """Test that `make_redirect_edge_rule` redirects every request for a normalised hostname."""
+    """
+    Test that `make_redirect_edge_rule` redirects every request for a hostname.
+
+    The hostname and the domain redirected to are normalised.
+    """
 
     edge_rule = make_redirect_edge_rule(
         "Cariad-Engineering-20261205123456.B-CDN.net.",

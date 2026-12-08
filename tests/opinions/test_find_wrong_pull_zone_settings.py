@@ -68,7 +68,11 @@ def test_find_wrong_pull_zone_settings__routing_filters_none_or_empty(
     pull_zone: PullZone,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `find_wrong_pull_zone_settings` treats no routing filters as an empty list."""
+    """
+    Test that `find_wrong_pull_zone_settings` accepts no routing filters.
+
+    No routing filters are treated as an empty list.
+    """
 
     pull_zone = pull_zone.model_copy(
         update={
@@ -91,7 +95,7 @@ def test_find_wrong_pull_zone_settings__routing_filters_order(
     pull_zone: PullZone,
     pull_zone_settings: PullZoneSettings,
 ) -> None:
-    """Test that `find_wrong_pull_zone_settings` ignores the order of routing filters."""
+    """Test that `find_wrong_pull_zone_settings` ignores routing filters' order."""
 
     pull_zone = pull_zone.model_copy(
         update={

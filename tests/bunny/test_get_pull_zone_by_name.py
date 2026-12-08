@@ -43,7 +43,7 @@ def test_get_pull_zone_by_name__exact_match(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `get_pull_zone_by_name` skips zones whose names only partly match."""
+    """Test that `get_pull_zone_by_name` skips pull zones with partly matching names."""
 
     expect_pull_zone_page(
         requests,

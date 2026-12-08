@@ -61,8 +61,8 @@ class PullZoneEdgeRules(Connection):
         """
         Replace what a pull zone's edge rule does with another edge rule.
 
-        The edge rule keeps its ID, and loses any third action parameter and
-        extra actions it had.
+        The edge rule keeps its ID, and loses any third action parameter and extra
+        actions it had.
 
         Args:
             pull_zone_id: ID of the pull zone.

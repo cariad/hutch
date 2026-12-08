@@ -21,3 +21,16 @@ def test_config_file__default(build_directory: Path) -> None:
     expected = Path("hutch.json")
 
     assert hutch.config_file == expected
+
+
+def test_config_file__found(build_directory: Path) -> None:
+    """Test that `config_file` gives the file found when `Hutch` wasn't given a path."""
+
+    Path(".config").mkdir()
+    Path(".config/hutch.json").write_text("{}")
+
+    hutch = Hutch()
+
+    expected = Path(".config/hutch.json")
+
+    assert hutch.config_file == expected

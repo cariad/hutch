@@ -8,8 +8,8 @@ class Resources:
     """
     A website's pull zone and storage zone, while its planned changes are made.
 
-    A planned change that creates one records it here, so the changes after it can
-    use its ID and name.
+    A planned change that creates one records it here, so the changes after it can use
+    its ID and name.
     """
 
     pull_zone: PullZone | None

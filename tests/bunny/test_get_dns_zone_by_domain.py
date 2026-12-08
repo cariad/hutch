@@ -49,7 +49,7 @@ def test_get_dns_zone_by_domain__exact_match(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `get_dns_zone_by_domain` skips zones that only partly match."""
+    """Test that `get_dns_zone_by_domain` skips DNS zones that only partly match."""
 
     expect_dns_zone_page(
         requests,
@@ -168,7 +168,7 @@ def test_get_dns_zone_by_domain__null_domain(
     bunny: Bunny,
     requests: FriendRequest,
 ) -> None:
-    """Test that `get_dns_zone_by_domain` skips zones with a null domain."""
+    """Test that `get_dns_zone_by_domain` skips DNS zones with a null domain."""
 
     expect_dns_zone_page(
         requests,

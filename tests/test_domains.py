@@ -184,7 +184,7 @@ def test_get_redirecting_domain(domain: str, dns_zone: str, expected: str) -> No
 
 
 def test_get_redirecting_domain__not_in_dns_zone() -> None:
-    """Test that `get_redirecting_domain` raises when the domain isn't in the DNS zone."""
+    """Test that `get_redirecting_domain` raises for a domain outside the DNS zone."""
 
     with raises(ValueError, match="isn't in the DNS zone"):
         get_redirecting_domain("blog.example.com", "cariad.engineering")

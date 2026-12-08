@@ -17,8 +17,8 @@ def choose_pull_zone(
 
     A pull zone that has either of the website's domains as a hostname serves the
     website. Otherwise, a pull zone that an unfinished deployment created for the
-    website is one with a unique name for either domain and no custom hostname
-    yet. The newest is chosen if there are several.
+    website is one with a unique name for either domain and no custom hostname yet. The
+    newest is chosen if there are several.
 
     Args:
         pull_zones: Every pull zone in the bunny.net account.
@@ -72,9 +72,9 @@ def choose_storage_zone(
     Choose the storage zone that holds a website's files, or was created to.
 
     The origin of the website's pull zone holds the website's files. Otherwise, a
-    storage zone that an unfinished deployment created for the website is one with
-    a unique name for either of the website's domains that isn't the origin of any
-    pull zone. The newest is chosen if there are several.
+    storage zone that an unfinished deployment created for the website is one with a
+    unique name for either of the website's domains that isn't the origin of any pull
+    zone. The newest is chosen if there are several.
 
     Args:
         pull_zone: The website's pull zone, if it has one.

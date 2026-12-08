@@ -15,7 +15,7 @@ def test_plan_hostnames(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_hostnames` plans nothing when the pull zone serves both domains."""
+    """Test that `plan_hostnames` plans nothing when both domains are served."""
 
     plan = plan_hostnames(website, pull_zone)
 
@@ -32,7 +32,11 @@ def test_plan_hostnames__new(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_hostnames` adds both domains to a new pull zone, with certificates."""
+    """
+    Test that `plan_hostnames` adds both domains to a new pull zone.
+
+    Each domain gets a certificate.
+    """
 
     resources = Resources(
         pull_zone=new_pull_zone,
@@ -105,7 +109,7 @@ def test_plan_hostnames__no_hostnames(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_hostnames` adds both domains to a pull zone that lists no hostnames."""
+    """Test that `plan_hostnames` adds both domains to a pull zone with none."""
 
     plan = plan_hostnames(
         website,
@@ -140,7 +144,7 @@ def test_plan_hostnames__no_pull_zone(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_hostnames` adds both domains to a pull zone that doesn't exist yet."""
+    """Test that `plan_hostnames` adds both domains to a pull zone not made yet."""
 
     resources = Resources(
         pull_zone=new_pull_zone,
@@ -217,7 +221,11 @@ def test_plan_hostnames__www(
     resources: Resources,
     website_www: Website,
 ) -> None:
-    """Test that `plan_hostnames` swaps which domain enforces HTTPS when the domains have swapped."""
+    """
+    Test that `plan_hostnames` swaps which domain enforces HTTPS.
+
+    This happens when the domains have swapped.
+    """
 
     plan = plan_hostnames(website_www, pull_zone)
 

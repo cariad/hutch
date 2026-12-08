@@ -8,9 +8,8 @@ def confirm() -> bool:
     """
     Ask the user to confirm that the planned changes should be deployed.
 
-    The question is printed to stderr, and the answer is read from stdin. Only
-    "yes" confirms. Any other answer, no answer at all, and an interruption
-    all decline.
+    The question is printed to stderr, and the answer is read from stdin. Only "yes"
+    confirms. Any other answer, no answer at all, and an interruption all decline.
 
     Returns:
         `True` if the user confirmed, otherwise `False`.

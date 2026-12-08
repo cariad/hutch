@@ -38,8 +38,9 @@ def test_choose_pull_zone__custom_hostname_not_adopted(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `choose_pull_zone` leaves a uniquely named pull zone with a custom hostname."""
+    """Test that `choose_pull_zone` won't adopt a pull zone with a custom hostname."""
 
+    # Its unique name alone would make it look like an unfinished deployment.
     finished = new_pull_zone.model_copy(
         update={
             "Hostnames": [
@@ -62,7 +63,7 @@ def test_choose_pull_zone__different_pull_zones(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `choose_pull_zone` raises when the domains have different pull zones."""
+    """Test that `choose_pull_zone` raises when the domains have separate pull zones."""
 
     apex = new_pull_zone.model_copy(
         update={
@@ -105,7 +106,7 @@ def test_choose_pull_zone__newest(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `choose_pull_zone` chooses the newest of several unfinished pull zones."""
+    """Test that `choose_pull_zone` chooses the newest of several unfinished ones."""
 
     newest = new_pull_zone.model_copy(update={"Id": 789})
     oldest = new_pull_zone.model_copy(update={"Id": 400})
@@ -127,7 +128,7 @@ def test_choose_pull_zone__redirecting_domain(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `choose_pull_zone` chooses the pull zone with the redirecting domain."""
+    """Test that `choose_pull_zone` chooses a pull zone with the redirecting domain."""
 
     serving = new_pull_zone.model_copy(
         update={
@@ -157,7 +158,7 @@ def test_choose_pull_zone__similar_name_not_adopted(
     new_pull_zone: PullZone,
     website: Website,
 ) -> None:
-    """Test that `choose_pull_zone` leaves pull zones that are named for other websites."""
+    """Test that `choose_pull_zone` leaves pull zones named for other websites."""
 
     other = new_pull_zone.model_copy(update={"Name": name})
 

@@ -1,7 +1,29 @@
 from pathlib import Path
 
+CONFIGURATION_DIRECTORIES = (
+    Path(),
+    Path(".config"),
+    Path("~"),
+)
+"""
+Directories that Hutch looks for a configuration file in, in order of priority.
+
+Relative directories are relative to the working directory, and `~` is the home
+directory. Every configuration filename is tried in a directory before the next
+directory is.
+"""
+
+CONFIGURATION_FILENAMES = (
+    "hutch.json",
+    ".hutch.json",
+)
+"""Filenames that Hutch looks for a configuration file by, in order of priority."""
+
 CONFIGURATION_PATH = Path("hutch.json")
-"""Path to the configuration file, relative to the working directory."""
+"""
+Path that `--init` writes a configuration file to by default, and that problems name
+when no configuration file was found. It's relative to the working directory.
+"""
 
 DEFAULT_CONTENT_TYPES = {
     "webmanifest": "application/manifest+json",

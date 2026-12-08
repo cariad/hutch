@@ -13,7 +13,7 @@ def test_get_storage_zone(resources: Resources, storage_zone: StorageZone) -> No
 
 
 def test_get_storage_zone__no_storage_zone(missing_resources: Resources) -> None:
-    """Test that `get_storage_zone` fails when the storage zone hasn't been created yet."""
+    """Test that `get_storage_zone` fails when the storage zone hasn't been created."""
 
     with raises(RuntimeError) as ex:
         missing_resources.get_storage_zone()

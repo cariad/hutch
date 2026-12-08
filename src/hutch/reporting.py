@@ -41,8 +41,8 @@ def print_failure(
     """
     Print a change that failed, and the changes deployed before it, to stderr.
 
-    A change can take more than one request to bunny.net, so the change that
-    failed might be partly deployed.
+    A change can take more than one request to bunny.net, so the change that failed
+    might be partly deployed.
 
     Args:
         applied: The changes that were deployed before the failure, in order.

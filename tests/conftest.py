@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 from friendrequest import FriendRequest
 from pydantic import ValidationError
-from pytest import MonkeyPatch, fixture
+from pytest import MonkeyPatch, TempPathFactory, fixture
 
 from hutch.bunny import Bunny
 from hutch.configuration import Configuration
@@ -35,8 +35,8 @@ def build_directory(working_directory: Path) -> Path:
     """
     An empty build directory, `build`, in a working directory with no `hutch.json`.
 
-    The path is relative to the working directory, which is a temporary directory
-    for the length of the test.
+    The path is relative to the working directory, which is a temporary directory for
+    the length of the test.
     """
 
     path = Path("build")
@@ -125,6 +125,23 @@ def edge_rules() -> list[PullZoneEdgeRule]:
         make_edge_rule(edge_rule, f"guid-{index}")
         for index, edge_rule in enumerate(wanted, start=1)
     ]
+
+
+@fixture(autouse=True)
+def home_directory(
+    monkeypatch: MonkeyPatch,
+    tmp_path_factory: TempPathFactory,
+) -> Path:
+    """
+    An empty temporary home directory, which is the home directory for every test.
+
+    A configuration file in the real home directory can't be found during a test.
+    """
+
+    path = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(path))
+
+    return path
 
 
 @fixture
@@ -268,13 +285,7 @@ def mock_resolve(monkeypatch: MonkeyPatch) -> Mock:
 
 @fixture
 def mock_sleep(monkeypatch: MonkeyPatch) -> Mock:
-    """
-    A mock `sleep` for the bunny.net API client to wait with.
-
-    It records every wait the client makes, so no test really sleeps: waits
-    between attempts at a unique name, and waits for bunny.net to know about a
-    new pull zone.
-    """
+    """A mock `sleep` that records every wait the bunny.net API client makes."""
 
     mock = Mock()
     monkeypatch.setattr("hutch.bunny.connection.sleep", mock)
@@ -372,8 +383,8 @@ def requests(monkeypatch: MonkeyPatch) -> Iterator[FriendRequest]:
     """
     A `FriendRequest` configured for the bunny.net API.
 
-    The bunny.net API client makes its requests through it for the length of the
-    test, and every expected request must have been made by the end.
+    The bunny.net API client makes its requests through it for the length of the test,
+    and every expected request must have been made by the end.
     """
 
     requests = FriendRequest()
@@ -424,8 +435,7 @@ def unreadable_directory(tmp_path: Path) -> Iterator[Path]:
     """
     A directory with an `index.html` and a subdirectory that can't be read.
 
-    The subdirectory holds an `image.png`. It's made readable again after the
-    test, so it can be deleted.
+    The subdirectory holds an `image.png`.
     """
 
     locked = tmp_path / "locked"
@@ -436,6 +446,7 @@ def unreadable_directory(tmp_path: Path) -> Iterator[Path]:
 
     yield tmp_path
 
+    # Make the subdirectory readable again, so it can be deleted.
     locked.chmod(0o755)
 
 
@@ -444,9 +455,8 @@ def unsearchable_directory(tmp_path: Path) -> Iterator[Path]:
     """
     A directory with an `image.png` and a subdirectory that can't be searched.
 
-    The subdirectory holds a link to the `image.png`. It can be listed, so the
-    link is found, but the link can't be followed. It's made searchable again
-    after the test, so it can be deleted.
+    The subdirectory holds a link to the `image.png`. It can be listed, so the link is
+    found, but the link can't be followed.
     """
 
     locked = tmp_path / "locked"
@@ -457,22 +467,20 @@ def unsearchable_directory(tmp_path: Path) -> Iterator[Path]:
 
     yield tmp_path
 
+    # Make the subdirectory searchable again, so it can be deleted.
     locked.chmod(0o755)
 
 
 @fixture
 def unreadable_configuration_path(configuration_path: Path) -> Iterator[Path]:
-    """
-    Path to a configuration file that can't be read.
-
-    It's made readable again after the test, so it can be deleted.
-    """
+    """Path to a configuration file that can't be read."""
 
     configuration_path.write_text("{}")
     configuration_path.chmod(0o000)
 
     yield configuration_path
 
+    # Make the configuration file readable again, so it can be deleted.
     configuration_path.chmod(0o644)
 
 

@@ -2,7 +2,11 @@ from hutch.edge_rules import make_immutable_edge_rules
 
 
 def test_make_immutable_edge_rules() -> None:
-    """Test that `make_immutable_edge_rules` caches successful responses in both caches."""
+    """
+    Test that `make_immutable_edge_rules` caches successful responses.
+
+    They're cached by both the pull zone and browsers.
+    """
 
     pull_zone_edge_rule, browser_edge_rule = make_immutable_edge_rules("css")
 

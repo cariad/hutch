@@ -32,9 +32,8 @@ def check_caching(directory: Path, configuration_path: Path | None) -> ReturnCod
 
     Args:
         directory: Directory to check, such as a website's build directory.
-        configuration_path: Path to the configuration file. `hutch.json` in the working
-            directory is loaded if omitted, and Hutch's defaults are used if that
-            doesn't exist.
+        configuration_path: Path to the configuration file, or `None` to discover the
+            nearest configuration. Hutch's defaults are used if no file is found.
 
     Returns:
         Shell return code.
@@ -191,7 +190,7 @@ def make_parser() -> ArgumentParser:
 
     parser.add_argument(
         "--config",
-        help="path to the configuration file, instead of hutch.json",
+        help="path to the configuration file, instead of searching for one",
         metavar="FILE",
         type=parse_file,
     )

@@ -7,7 +7,11 @@ from tests.models import make_edge_rule
 
 
 def test_pair_edge_rules() -> None:
-    """Test that `pair_edge_rules` pairs a missing edge rule with an older version of itself, even when it isn't first."""
+    """
+    Test that `pair_edge_rules` pairs a missing edge rule with its older version.
+
+    The older version is paired even when it isn't the first unwanted edge rule.
+    """
 
     css_in_pull_zone = make_immutable_edge_rules("css")[0]
     js_in_pull_zone, js_in_browsers = make_immutable_edge_rules("js")
@@ -26,7 +30,11 @@ def test_pair_edge_rules() -> None:
 
 
 def test_pair_edge_rules__fewer_missing() -> None:
-    """Test that `pair_edge_rules` leaves unwanted edge rules unpaired when there are more of them."""
+    """
+    Test that `pair_edge_rules` leaves unwanted edge rules unpaired.
+
+    This happens when there are more unwanted edge rules than missing ones.
+    """
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("js")
     missing = make_content_type_edge_rule("mjs", "text/javascript")
@@ -42,7 +50,11 @@ def test_pair_edge_rules__fewer_missing() -> None:
 
 
 def test_pair_edge_rules__more_missing() -> None:
-    """Test that `pair_edge_rules` leaves missing edge rules unpaired when there are more of them."""
+    """
+    Test that `pair_edge_rules` leaves missing edge rules unpaired.
+
+    This happens when there are more missing edge rules than unwanted ones.
+    """
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("png")
     unwanted = make_edge_rule(make_immutable_edge_rules("js")[0], "guid-1")
