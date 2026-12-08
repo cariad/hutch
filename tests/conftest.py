@@ -31,6 +31,21 @@ from tests.models import make_dns_record, make_edge_rule, make_hostname
 
 
 @fixture
+def build_directory(working_directory: Path) -> Path:
+    """
+    An empty build directory, `build`, in a working directory with no `hutch.json`.
+
+    The path is relative to the working directory, which is a temporary directory
+    for the length of the test.
+    """
+
+    path = Path("build")
+    path.mkdir()
+
+    return path
+
+
+@fixture
 def bunny() -> Bunny:
     """bunny.net API client with a test API key."""
 
@@ -156,6 +171,16 @@ def mock_bunny_class(monkeypatch: MonkeyPatch) -> Mock:
 
 
 @fixture
+def mock_check_caching(monkeypatch: MonkeyPatch) -> Mock:
+    """A mock `check_caching` for the CLI to call instead of the real one."""
+
+    mock = Mock(return_value=ReturnCode.SUCCESS)
+    monkeypatch.setattr("hutch.cli.check_caching", mock)
+
+    return mock
+
+
+@fixture
 def mock_confirm(monkeypatch: MonkeyPatch) -> Mock:
     """A mock confirmation for `handle` to ask, which the user confirms."""
 
@@ -191,16 +216,6 @@ def mock_handle(monkeypatch: MonkeyPatch) -> Mock:
 
     mock = Mock()
     monkeypatch.setattr("hutch.cli.handle", mock)
-
-    return mock
-
-
-@fixture
-def mock_load_config(monkeypatch: MonkeyPatch) -> Mock:
-    """A mock configuration loader for `handle` that gives the default configuration."""
-
-    mock = Mock(return_value=Configuration())
-    monkeypatch.setattr("hutch.handle.load_config", mock)
 
     return mock
 
@@ -279,7 +294,7 @@ def new_pull_zone(pull_zone_settings: PullZoneSettings) -> PullZone:
 
 @fixture
 def new_storage_zone() -> StorageZone:
-    """Storage zone 123 as bunny.net creates it for cariad.engineering, not yet set up."""
+    """Storage zone 123 as bunny.net creates it for cariad.engineering, not set up."""
 
     return StorageZone(
         Custom404FilePath=None,
@@ -337,7 +352,7 @@ def pull_zone(
 
 @fixture
 def pull_zone_settings() -> PullZoneSettings:
-    """The settings Hutch wants a pull zone to have, with storage zone 123 as its origin."""
+    """The settings Hutch wants for a pull zone whose origin is storage zone 123."""
 
     return make_pull_zone_settings(123)
 
@@ -395,6 +410,63 @@ def styles() -> Styles:
 
 
 @fixture
+def unreadable_directory(tmp_path: Path) -> Iterator[Path]:
+    """
+    A directory with an `index.html` and a subdirectory that can't be read.
+
+    The subdirectory holds an `image.png`. It's made readable again after the
+    test, so it can be deleted.
+    """
+
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (locked / "image.png").touch()
+    (tmp_path / "index.html").touch()
+    locked.chmod(0o000)
+
+    yield tmp_path
+
+    locked.chmod(0o755)
+
+
+@fixture
+def unsearchable_directory(tmp_path: Path) -> Iterator[Path]:
+    """
+    A directory with an `image.png` and a subdirectory that can't be searched.
+
+    The subdirectory holds a link to the `image.png`. It can be listed, so the
+    link is found, but the link can't be followed. It's made searchable again
+    after the test, so it can be deleted.
+    """
+
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (tmp_path / "image.png").touch()
+    (locked / "image.png").symlink_to(tmp_path / "image.png")
+    locked.chmod(0o444)
+
+    yield tmp_path
+
+    locked.chmod(0o755)
+
+
+@fixture
+def unreadable_configuration_path(configuration_path: Path) -> Iterator[Path]:
+    """
+    Path to a configuration file that can't be read.
+
+    It's made readable again after the test, so it can be deleted.
+    """
+
+    configuration_path.write_text("{}")
+    configuration_path.chmod(0o000)
+
+    yield configuration_path
+
+    configuration_path.chmod(0o644)
+
+
+@fixture
 def website() -> Website:
     """The website cariad.engineering, with its records in DNS zone 1."""
 
@@ -416,3 +488,16 @@ def website_www() -> Website:
         domain="www.cariad.engineering",
         redirecting_domain="cariad.engineering",
     )
+
+
+@fixture
+def working_directory(monkeypatch: MonkeyPatch, tmp_path: Path) -> Path:
+    """
+    A temporary working directory with no `hutch.json`.
+
+    It's the working directory for the length of the test.
+    """
+
+    monkeypatch.chdir(tmp_path)
+
+    return tmp_path

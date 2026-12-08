@@ -10,7 +10,7 @@ Hutch treats `.css`, `.webp`, and `.woff2` files as immutable, and caches them f
 
 Responses for missing files and errors aren't cached, so a file that's missing now can still be added later, and visitors don't keep a failure.
 
-You can make more files immutable in your [configuration](configuration.md#caching).
+You can choose which files are immutable in your [configuration](configuration.md#caching).
 
 ## Content types
 

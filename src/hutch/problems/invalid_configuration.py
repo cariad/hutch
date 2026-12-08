@@ -1,6 +1,7 @@
+from pathlib import Path
+
 from pydantic import ValidationError
 
-from hutch.configuration import CONFIGURATION_PATH
 from hutch.problem import Problem
 from hutch.problem_slug import ProblemSlug
 from hutch.return_code import ReturnCode
@@ -31,18 +32,22 @@ def _describe(error: OSError | ValidationError) -> str:
     return "\n".join(lines)
 
 
-def invalid_configuration(error: OSError | ValidationError) -> Problem:
+def invalid_configuration(
+    error: OSError | ValidationError,
+    configuration_path: Path,
+) -> Problem:
     """
     Make the problem of the configuration file not being usable.
 
     Args:
         error: Error raised while loading the configuration file.
+        configuration_path: Path to the configuration file.
 
     Returns:
         Problem.
     """
 
-    path = str(CONFIGURATION_PATH)
+    path = str(configuration_path)
     reason = _describe(error)
 
     return Problem(

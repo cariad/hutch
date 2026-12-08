@@ -21,7 +21,7 @@ def test_plan_edge_rules(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` plans nothing when the pull zone has exactly Hutch's edge rules."""
+    """Test that `plan_edge_rules` plans nothing when the edge rules already match."""
 
     plan = plan_edge_rules(Configuration(), website, pull_zone)
 
@@ -38,7 +38,7 @@ def test_plan_edge_rules__added_content_type(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` adds one edge rule for a content type added to the configuration."""
+    """Test that `plan_edge_rules` adds one edge rule for an added content type."""
 
     configuration = Configuration(
         content_types={
@@ -108,7 +108,7 @@ def test_plan_edge_rules__does_more(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` updates edge rules that do more than Hutch's own in place, as one update."""
+    """Test that `plan_edge_rules` updates edge rules that do too much in one update."""
 
     changed = [
         *edge_rules[:7],
@@ -147,7 +147,7 @@ def test_plan_edge_rules__fewer_missing(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` replaces one unwanted edge rule in place and removes the other last."""
+    """Test that `plan_edge_rules` replaces one unwanted edge rule, removes another."""
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("js")
 
@@ -201,7 +201,7 @@ def test_plan_edge_rules__hand_made(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` removes hand-made edge rules, redirects first, and names one without a description by its ID."""
+    """Test that `plan_edge_rules` removes hand-made edge rules, redirects first."""
 
     hand_made = [
         make_edge_rule(
@@ -248,7 +248,7 @@ def test_plan_edge_rules__more_missing(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` replaces an unwanted edge rule in place and adds the other missing one."""
+    """Test that `plan_edge_rules` replaces one unwanted edge rule and adds another."""
 
     deployed = pull_zone.model_copy(
         update={
@@ -261,7 +261,10 @@ def test_plan_edge_rules__more_missing(
 
     configuration = Configuration(
         immutable={
+            "css",
             "png",
+            "webp",
+            "woff2",
         },
     )
 
@@ -295,7 +298,7 @@ def test_plan_edge_rules__new_pull_zone(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` adds all nine edge rules to a new pull zone, in order."""
+    """Test that `plan_edge_rules` adds all nine edge rules to a new pull zone."""
 
     resources = Resources(
         pull_zone=new_pull_zone,
@@ -357,7 +360,7 @@ def test_plan_edge_rules__no_edge_rules(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` adds all nine edge rules to a pull zone that lists none."""
+    """Test that `plan_edge_rules` adds all nine edge rules to an empty pull zone."""
 
     resources = Resources(
         pull_zone=new_pull_zone,
@@ -399,7 +402,7 @@ def test_plan_edge_rules__no_pull_zone(
     new_storage_zone: StorageZone,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` plans without a pull zone, then redirects the system hostname of the pull zone that was created."""
+    """Test that `plan_edge_rules` plans a redirect for a pull zone not yet created."""
 
     resources = Resources(
         pull_zone=new_pull_zone,
@@ -462,7 +465,7 @@ def test_plan_edge_rules__older_version_and_missing(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` creates a group when one of its edge rules replaces an older version of itself and the other is added."""
+    """Test that `plan_edge_rules` groups a replaced edge rule with an added one."""
 
     changed = [
         *edge_rules[:7],
@@ -500,7 +503,7 @@ def test_plan_edge_rules__one_of_pair_missing(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` adds only the missing one of an immutable extension's two edge rules."""
+    """Test that `plan_edge_rules` adds only the missing edge rule of an extension."""
 
     unfinished = pull_zone.model_copy(
         update={"EdgeRules": [*edge_rules[:4], *edge_rules[5:]]},
@@ -530,7 +533,7 @@ def test_plan_edge_rules__read_only(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` leaves alone an edge rule that bunny.net refuses to delete."""
+    """Test that `plan_edge_rules` leaves an edge rule bunny.net refuses to delete."""
 
     read_only = make_edge_rule(
         make_content_type_edge_rule("html", "text/plain"),
@@ -558,7 +561,7 @@ def test_plan_edge_rules__removed_immutable(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` replaces both edge rules of an extension removed from the configuration with an added extension's, in place, and removes neither again."""
+    """Test that `plan_edge_rules` replaces a removed extension's edge rules."""
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("js")
 
@@ -574,7 +577,10 @@ def test_plan_edge_rules__removed_immutable(
 
     configuration = Configuration(
         immutable={
+            "css",
             "png",
+            "webp",
+            "woff2",
         },
     )
 
@@ -608,7 +614,7 @@ def test_plan_edge_rules__unwanted_immutable(
     resources: Resources,
     website: Website,
 ) -> None:
-    """Test that `plan_edge_rules` removes both edge rules of an extension removed from the configuration when nothing replaces them."""
+    """Test that `plan_edge_rules` removes the edge rules of a removed extension."""
 
     in_pull_zone, in_browsers = make_immutable_edge_rules("js")
 
@@ -650,7 +656,7 @@ def test_plan_edge_rules__www(
     resources: Resources,
     website_www: Website,
 ) -> None:
-    """Test that `plan_edge_rules` removes both stale redirects before adding the new ones when the domains have swapped."""
+    """Test that `plan_edge_rules` removes stale redirects first when domains swap."""
 
     plan = plan_edge_rules(Configuration(), website_www, pull_zone)
 

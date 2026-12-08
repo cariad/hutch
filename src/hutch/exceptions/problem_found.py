@@ -4,18 +4,18 @@ from hutch.problem import Problem
 
 
 class ProblemFound(Exception):
-    """Raised when a problem prevents a website from being deployed."""
+    """Raised when a problem stops Hutch."""
 
     def __init__(self, problem: Problem) -> None:
         """
         Initialise the exception.
 
         Args:
-            problem: Problem that prevents the deployment.
+            problem: Problem that stops Hutch.
         """
 
         self._problem = problem
-        """Problem that prevents the deployment."""
+        """Problem that stops Hutch."""
 
         super().__init__(problem.slug)
 
@@ -41,6 +41,6 @@ class ProblemFound(Exception):
 
     @property
     def problem(self) -> Problem:
-        """Problem that prevents the deployment."""
+        """Problem that stops Hutch."""
 
         return self._problem

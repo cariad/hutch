@@ -4,6 +4,12 @@ Hutch reads its configuration from `hutch.json` in the directory you run it in.
 
 The file is optional. Without it, Hutch uses its defaults, which are explained in [Opinions](opinions.md).
 
+To read a different file, pass its path to `--config`:
+
+```bash
+hutch example.com --config example.hutch.json
+```
+
 A change to your configuration takes effect the next time you [deploy](deploying.md). If you remove something from your configuration, the deployment removes it from your website too.
 
 ## Caching
@@ -19,9 +25,26 @@ A change to your configuration takes effect the next time you [deploy](deploying
 }
 ```
 
-These extensions are added to Hutch's [defaults](opinions.md#caching).
+These extensions replace Hutch's [defaults](opinions.md#caching), so list `css`, `webp`, and `woff2` too if you still want them to be immutable. An empty list means that no files are immutable.
 
 Each extension needs two [edge rules](#edge-rules).
+
+`mutable` lists the filename extensions of files that keep their addresses when they change, such as your pages, so they're meant to be cached for five minutes.
+
+```json
+{
+  "mutable": [
+    "html",
+    "ico",
+    "txt",
+    "xml"
+  ]
+}
+```
+
+These extensions replace Hutch's defaults too, which are `html`, `ico`, and `xml`. An empty list means that no files are mutable.
+
+`mutable` doesn't change how your website is cached, because every file that isn't immutable is cached for five minutes. It tells the [caching check](checking-caching.md) which files you mean to be cached for five minutes, so the check can find the files you forgot to make immutable.
 
 ## Content types
 

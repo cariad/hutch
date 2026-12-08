@@ -8,7 +8,7 @@ Hutch gives your pull zone two edge rules for its redirects, one for each conten
 
 ## Resolution
 
-1. In `hutch.json`, remove [content types](../configuration.md#content-types), or extensions of [immutable files](../configuration.md#caching).
+1. In your configuration file, remove [content types](../configuration.md#content-types), or extensions of [immutable files](../configuration.md#caching).
 
 1. If bunny.net's support has raised your limit on edge rules, [set `maximum_edge_rules`](../configuration.md#edge-rules) to your new limit instead.
 

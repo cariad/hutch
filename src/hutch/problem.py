@@ -7,7 +7,7 @@ from hutch.return_code import ReturnCode
 
 @dataclass(frozen=True)
 class Problem:
-    """A problem that prevented a deployment, and how to resolve it."""
+    """A problem that stopped Hutch, and how to resolve it."""
 
     exit_code: ReturnCode
     """Shell exit code."""

@@ -1,8 +1,9 @@
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from hutch.domains import normalize_domain
 from hutch.models import DnsRecord
+
+from .cname_record_plan import CnameRecordPlan
 
 CNAME = 2
 """bunny.net's type of a CNAME record."""
@@ -12,18 +13,7 @@ RECORD_TYPES = {
     1: "AAAA",
     CNAME: "CNAME",
 }
-"""Names of the types of DNS record that a CNAME record replaces, by bunny.net's type."""
-
-
-@dataclass(frozen=True)
-class CnameRecordPlan:
-    """What to change so that a name has only the CNAME record Hutch wants."""
-
-    create: bool
-    """Whether to create the CNAME record."""
-
-    remove: tuple[DnsRecord, ...]
-    """Records to remove before the CNAME record is created."""
+"""Names of the DNS record types that a CNAME record replaces, by bunny.net's type."""
 
 
 def plan_cname_record(
@@ -34,16 +24,16 @@ def plan_cname_record(
     """
     Plan the changes that leave a name with only the CNAME record Hutch wants.
 
-    The record Hutch wants is an enabled, unaccelerated CNAME record that points
-    at the target. Any other A, AAAA, or CNAME record with the name would send visitors
+    The record Hutch wants is an enabled, unaccelerated CNAME record that points at the
+    target. Any other A, AAAA, or CNAME record with the name would send visitors
     elsewhere, so it's removed. Records of other types are left alone.
 
     Args:
         records: Every record in the DNS zone.
-        name: Record name, relative to the DNS zone's domain. Empty for the
-            domain itself.
-        target: Domain the CNAME record points at. `None` if it isn't known yet,
-            in which case no record is the one Hutch wants.
+        name: Record name, relative to the DNS zone's domain. Empty for the domain
+            itself.
+        target: Domain the CNAME record points at. `None` if it isn't known yet, in
+            which case no record is the one Hutch wants.
 
     Returns:
         Plan.
