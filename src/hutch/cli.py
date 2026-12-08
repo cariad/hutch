@@ -9,7 +9,11 @@ from ansiscape import yellow
 
 from hutch.bunny import Bunny
 from hutch.caching import check_survey, print_extensions, survey_caching
-from hutch.configuration import load_configuration
+from hutch.configuration import (
+    CONFIGURATION_PATH,
+    initialize_configuration,
+    load_configuration,
+)
 from hutch.domains import normalize_domain
 from hutch.exceptions import BunnyError, NoApiKey, ProblemFound
 from hutch.handle import handle
@@ -73,6 +77,30 @@ def check_caching(directory: Path, configuration_path: Path | None) -> ReturnCod
     return ReturnCode.SUCCESS
 
 
+def init(path: Path) -> ReturnCode:
+    """
+    Write a configuration file that lists Hutch's defaults, and say so.
+
+    Args:
+        path: Path to write the configuration file to.
+
+    Returns:
+        Shell return code.
+    """
+
+    name = str(path)
+
+    try:
+        initialize_configuration(path)
+
+    except FileExistsError:
+        print(render(t"{name:bad} already exists.", COLOR), file=sys.stderr)
+        return ReturnCode.CONFIGURATION_FILE_EXISTS
+
+    print(render(t"Wrote Hutch's default configuration to {name:good}.", COLOR))
+    return ReturnCode.SUCCESS
+
+
 def main(args: Sequence[str] | None = None) -> ReturnCode:
     """
     Run the `hutch` command and return its exit code.
@@ -92,6 +120,9 @@ def main(args: Sequence[str] | None = None) -> ReturnCode:
 
     if parsed.check_caching is not None:
         return check_caching(parsed.check_caching, parsed.config)
+
+    if parsed.init is not None:
+        return init(parsed.init)
 
     try:
         bunny = Bunny()
@@ -147,6 +178,15 @@ def make_parser() -> ArgumentParser:
         help="check that every file in a directory is cached as intended",
         metavar="DIRECTORY",
         type=parse_directory,
+    )
+
+    command.add_argument(
+        "--init",
+        const=CONFIGURATION_PATH,
+        help="write a configuration file with Hutch's defaults, to hutch.json if omitted",
+        metavar="FILE",
+        nargs="?",
+        type=Path,
     )
 
     parser.add_argument(

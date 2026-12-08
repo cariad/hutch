@@ -16,3 +16,5 @@ When a Hutch deployment or [caching check](../checking-caching.md) fails, it'll 
 Hutch also stops with exit code 12 when you [don't confirm a deployment's changes](../deploying.md#confirming-the-changes). Nothing is wrong, and nothing was changed.
 
 Only [Invalid configuration](invalid-configuration.md), [Too many edge rules](too-many-edge-rules.md), and [Caching not accounted for](caching-not-accounted-for.md) stop a caching check.
+
+`--init` stops with exit code 14 when the [configuration file](../configuration.md) already exists, rather than overwrite it.

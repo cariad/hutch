@@ -39,3 +39,6 @@ class ReturnCode(IntEnum):
 
     CACHING_NOT_ACCOUNTED_FOR = 13
     """The invocation failed because the configuration doesn't account for files."""
+
+    CONFIGURATION_FILE_EXISTS = 14
+    """The invocation wrote nothing because the configuration file already exists."""
