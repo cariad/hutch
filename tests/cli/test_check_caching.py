@@ -38,7 +38,7 @@ def test_check_caching__configuration_path(
     build_directory: Path,
     capsys: CaptureFixture[str],
 ) -> None:
-    """Test that `check_caching` reads the given configuration file, and says so."""
+    """Test that `check_caching` reads the given configuration file."""
 
     Path("site.hutch.json").write_text('{"immutable": ["png"], "mutable": ["txt"]}')
     (build_directory / "image.png").touch()
@@ -48,7 +48,6 @@ def test_check_caching__configuration_path(
     captured = capsys.readouterr()
 
     expected = (
-        f"Read Hutch's configuration from {bright_green('site.hutch.json')}.\n"
         f"Hutch would cache every file in {bright_green('build')} for a year, "
         "except files with no extension or a mutable extension.\n"
         f"Immutable: {yellow('png')}\n"
@@ -73,7 +72,6 @@ def test_check_caching__default_configuration_path(
     captured = capsys.readouterr()
 
     expected = (
-        f"Read Hutch's configuration from {bright_green('hutch.json')}.\n"
         f"Hutch would cache every file in {bright_green('build')} for a year, "
         "except files with no extension or a mutable extension.\n"
         f"Immutable: {yellow('png')}\n"
@@ -88,7 +86,7 @@ def test_check_caching__found_configuration_path(
     build_directory: Path,
     capsys: CaptureFixture[str],
 ) -> None:
-    """Test that `check_caching` names the configuration file it found."""
+    """Test that `check_caching` reads the configuration file it found."""
 
     Path(".config").mkdir()
     Path(".config/.hutch.json").write_text('{"immutable": ["png"]}')
@@ -98,7 +96,6 @@ def test_check_caching__found_configuration_path(
     captured = capsys.readouterr()
 
     expected = (
-        f"Read Hutch's configuration from {bright_green('.config/.hutch.json')}.\n"
         f"Hutch would cache every file in {bright_green('build')} for a year, "
         "except files with no extension or a mutable extension.\n"
         f"Immutable: {yellow('png')}\n"
@@ -133,7 +130,7 @@ def test_check_caching__not_accounted_for(
     build_directory: Path,
     capsys: CaptureFixture[str],
 ) -> None:
-    """Test that `check_caching` prints a caching problem once and returns its code."""
+    """Test that `check_caching` prints only a caching problem, once, with its code."""
 
     (build_directory / "image.png").touch()
     (build_directory / "index.html").touch()
@@ -144,14 +141,9 @@ def test_check_caching__not_accounted_for(
 
     problems = captured.err.count("PROBLEM:")
 
-    expected = (
-        f"Immutable: {yellow('css')}\n"
-        f"5-minute cache: {yellow('html')} and {yellow('png')}\n"
-    )
-
     expected_problem = f"the extensions of these files in {bright_red('build')}"
 
-    assert captured.out == expected
+    assert captured.out == ""
     assert expected_problem in captured.err
     assert problems == 1
     assert return_code == ReturnCode.CACHING_NOT_ACCOUNTED_FOR

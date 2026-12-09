@@ -27,8 +27,10 @@ def check_caching(directory: Path, configuration_path: Path | None) -> ReturnCod
     """
     Check that every file in a directory is cached as intended, and say so.
 
-    Every extension found is listed as immutable or cached for five minutes. The lists
-    are printed last when the check passes, and before the problem when it doesn't.
+    When the check passes, every extension found is listed as immutable or cached for
+    five minutes.
+
+    When the check fails, only the problem is printed.
 
     Args:
         directory: Directory to check, such as a website's build directory.
@@ -41,15 +43,6 @@ def check_caching(directory: Path, configuration_path: Path | None) -> ReturnCod
 
     try:
         hutch = Hutch(config_file=configuration_path)
-
-        if hutch.config_file.is_file():
-            path = str(hutch.config_file)
-
-            print(
-                render(t"Read Hutch's configuration from {path:good}.", COLOR),
-                flush=True,
-            )
-
         survey = survey_caching(directory, hutch.configuration)
         check_survey(survey, directory, hutch.config_file)
 

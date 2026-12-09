@@ -22,8 +22,7 @@ def check_survey(
     """
     Check that a survey accounts for the caching of every file it found.
 
-    Nothing is printed when the check passes. When it doesn't, every extension found is
-    listed as immutable or cached for five minutes, then the problem is printed.
+    Nothing is printed when the check passes. When it doesn't, the problem is printed.
 
     Args:
         survey: Survey.
@@ -37,8 +36,6 @@ def check_survey(
 
     if not survey.unaccounted:
         return
-
-    print_extensions(survey)
 
     problem = caching_not_accounted_for(
         directory,

@@ -45,6 +45,24 @@ def test_render__many_line_value() -> None:
     assert render(template) == expected
 
 
+def test_render__nested_template(styles: Styles) -> None:
+    """Test that `render` styles a nested template and keeps its indentation."""
+
+    domain = "cariad.engineering"
+    verb = "deploy"
+    nested = t"  {verb:starred}\n  {domain:loud}"
+
+    template = t"""
+        Try these:
+
+        {nested}
+    """
+
+    expected = "Try these:\n\n  *deploy*\n  CARIAD.ENGINEERING"
+
+    assert render(template, styles) == expected
+
+
 def test_render__no_format_specification(styles: Styles) -> None:
     """Test that `render` doesn't style a value without a format specification."""
 

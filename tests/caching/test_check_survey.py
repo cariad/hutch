@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from ansiscape import yellow
 from pytest import CaptureFixture, raises
 
 from hutch.caching import CachingSurvey, check_survey
@@ -25,7 +24,7 @@ def test_check_survey(capsys: CaptureFixture[str]) -> None:
 
 
 def test_check_survey__unaccounted(capsys: CaptureFixture[str]) -> None:
-    """Test that `check_survey` prints the extensions and the problem, then raises."""
+    """Test that `check_survey` prints only the problem, then raises."""
 
     survey = CachingSurvey(
         immutable=("css",),
@@ -41,11 +40,6 @@ def test_check_survey__unaccounted(capsys: CaptureFixture[str]) -> None:
     captured = capsys.readouterr()
     problems = captured.err.count("PROBLEM:")
 
-    expected = (
-        f"Immutable: {yellow('css')}\n"
-        f"5-minute cache: {yellow('html')} and {yellow('png')}\n"
-    )
-
-    assert captured.out == expected
+    assert captured.out == ""
     assert ex.value.problem.exit_code == ReturnCode.CACHING_NOT_ACCOUNTED_FOR
     assert problems == 1

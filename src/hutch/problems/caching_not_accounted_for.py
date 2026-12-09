@@ -47,18 +47,18 @@ def caching_not_accounted_for(
     directory_name = str(directory)
     path = str(configuration_path)
 
-    lines: list[str] = []
+    listing = t""
 
-    for extension, paths in sorted(files.items()):
+    for number, (extension, paths) in enumerate(sorted(files.items())):
         named = [path.as_posix() for path in paths[:MOST_FILES_PER_EXTENSION]]
         more = len(paths) - len(named)
 
         if more:
             named.append(f"{more} more")
 
-        lines.append(f"  {extension}: {to_list(named)}")
-
-    listing = "\n".join(lines)
+        separator = "\n" if number else ""
+        names = to_list(named)
+        listing += t"{separator}  {extension:extension}: {names}"
 
     invalid = [extension for extension in sorted(files) if not is_extension(extension)]
     valid = [extension for extension in sorted(files) if is_extension(extension)]
@@ -69,7 +69,7 @@ def caching_not_accounted_for(
         word = _describe_extensions(invalid)
 
         steps.append(
-            t"Rename the files with the {word} {invalid:bad}. Hutch's "
+            t"Rename the files with the {word} {invalid:extension}. Hutch's "
             t"configuration can only list extensions of the letters a to z and "
             t"the digits 0 to 9.",
         )

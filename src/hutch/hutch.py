@@ -50,8 +50,8 @@ class Hutch:
         or mutable, so it's meant to be cached for five minutes. Files with no extension
         pass too.
 
-        Nothing is printed when the check passes. When it doesn't, every extension found
-        is listed as immutable or cached for five minutes, then the problem is printed.
+        Nothing is printed when the check passes. When it doesn't, the problem is
+        printed.
 
         Args:
             directory: Directory to check, such as a website's build directory.
