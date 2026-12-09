@@ -4,6 +4,7 @@ from ansiscape import blue, bright_red, single_underline, yellow
 from pytest import CaptureFixture, raises
 
 from hutch import CachingNotAccountedFor, Hutch
+from hutch.printing import render
 from hutch.return_code import ReturnCode
 
 
@@ -62,7 +63,8 @@ def test_check_caching__empty_mutable(
     with raises(CachingNotAccountedFor) as ex:
         hutch.check_caching(build_directory)
 
-    files = ex.value.problem.explanation.values[1]
+    explanation = render(ex.value.problem.explanation)
+    files = explanation.split("\n\n")[1]
 
     assert files == "  html: index.html"
 
@@ -71,7 +73,7 @@ def test_check_caching__not_accounted_for(
     build_directory: Path,
     capsys: CaptureFixture[str],
 ) -> None:
-    """Test that `check_caching` prints the extensions and the problem, then raises."""
+    """Test that `check_caching` prints only the problem, then raises."""
 
     (build_directory / "image.png").touch()
     (build_directory / "index.html").touch()
@@ -93,7 +95,7 @@ def test_check_caching__not_accounted_for(
         f"{bright_red('build')}, so bunny.net would cache them for five minutes, "
         "and Hutch can't tell whether you mean that:\n"
         "\n"
-        "  png: image.png\n"
+        f"  {yellow('png')}: image.png\n"
         "\n"
         f"{single_underline('RESOLUTION:')}\n"
         "\n"
@@ -111,13 +113,8 @@ def test_check_caching__not_accounted_for(
         "\n"
     )
 
-    expected_out = (
-        f"Immutable: {yellow('css')}\n"
-        f"5-minute cache: {yellow('html')} and {yellow('png')}\n"
-    )
-
     assert captured.err == expected_err
-    assert captured.out == expected_out
+    assert captured.out == ""
     assert ex.value.problem.exit_code == ReturnCode.CACHING_NOT_ACCOUNTED_FOR
 
 
@@ -135,7 +132,8 @@ def test_check_caching__overridden_mutable(
     with raises(CachingNotAccountedFor) as ex:
         hutch.check_caching(build_directory)
 
-    files = ex.value.problem.explanation.values[1]
+    explanation = render(ex.value.problem.explanation)
+    files = explanation.split("\n\n")[1]
 
     assert files == "  html: index.html"
 

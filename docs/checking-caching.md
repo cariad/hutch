@@ -6,6 +6,8 @@ If you add a new kind of file to your website, such as your first `.png`, and fo
 
 The check passes when your configuration accounts for every file's extension, by listing it as either [immutable or mutable](configuration.md#caching). Mutable files keep their addresses when they change, such as your pages, so they're meant to be cached for five minutes.
 
+This check doesn't need a bunny.net API key.
+
 ## Checking with the command line
 
 Pass your website's build directory to `--check-caching`:
@@ -14,22 +16,14 @@ Pass your website's build directory to `--check-caching`:
 hutch --check-caching build
 ```
 
-Hutch [finds its configuration file](configuration.md) just like a deployment does, and looks for files with extensions that your configuration doesn't account for. If it finds any, it lists them by extension, naming up to three of each, and stops with [exit code 13](problems/caching-not-accounted-for.md).
+Hutch [finds its configuration file](configuration.md), and looks for files with extensions that your configuration doesn't account for. If it finds any, it lists them by extension, and stops with [exit code 13](problems/caching-not-accounted-for.md).
 
-To read a different configuration file, pass its path to `--config`:
-
-```bash
-hutch --check-caching build --config example.hutch.json
-```
-
-Hutch also lists every extension it finds, by how long it would cache those files:
+If the check passes, then Hutch lists every extension it found, and how long it would cache those files. For example:
 
 ```text
 Immutable: css, webp, and woff2
 5-minute cache: html, ico, and xml
 ```
-
-The check doesn't need a bunny.net API key.
 
 ## Checking with Python
 
@@ -43,7 +37,7 @@ hutch = Hutch(config_file="example.hutch.json")
 hutch.check_caching("build")
 ```
 
-`check_caching` returns nothing and prints nothing when the check passes. When it finds files with extensions that your configuration doesn't account for, it lists every extension it found, prints the same [problem](problems/caching-not-accounted-for.md) as the command line does, then raises `CachingNotAccountedFor`:
+`check_caching` returns nothing and prints nothing when the check passes. When it finds files with extensions that your configuration doesn't account for, it prints the same [problem](problems/caching-not-accounted-for.md) as the command line does, then raises `CachingNotAccountedFor`:
 
 ```python
 from hutch import CachingNotAccountedFor, Hutch
